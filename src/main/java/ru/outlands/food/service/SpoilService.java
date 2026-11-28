@@ -1,0 +1,175 @@
+package ru.outlands.food.service;
+
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.ItemLore;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Supplier;
+import java.util.logging.Logger;
+import net.kyori.adventure.text.Component;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
+import ru.outlands.food.config.FoodConfig;
+import ru.outlands.food.config.model.LogLevel;
+import ru.outlands.food.config.model.Profile;
+import ru.outlands.food.config.model.Stage;
+import ru.outlands.food.core.ItemIdentity;
+import ru.outlands.food.core.PdcCodec;
+import ru.outlands.food.core.SpoilClock;
+import ru.outlands.food.core.SpoilData;
+import ru.outlands.food.core.TagState;
+import ru.outlands.food.preservation.PreservationProvider;
+
+/**
+ * {@code inspect} (spec 5): marks an item, corrects its rate, finds its stage and keeps the lore line in step.
+ * The decisions are made by {@link InspectPlanner}; this class only reads and writes the item.
+ *
+ * <p>The food components of a stage (stage 5) and the rot conversion (stage 6) are called through {@link StageHooks}.
+ * {@code now} always comes from the {@link SpoilClock} of the loaded config, the only place where the debug time
+ * scale is applied.
+ */
+public final class SpoilService {
+
+    /** Everything derived from one loaded config; replaced as a whole on reload. */
+    private record Loaded(FoodConfig config, SpoilClock clock, DisplayRenderer renderer,
+                          Map<String, Entry> entries) {
+    }
+
+    private record Entry(Profile profile, Spoilable spoilable, List<Stage> stages) {
+    }
+
+    private final TagKeys keys;
+    private final ItemIdentity identity;
+    private final PreservationProvider preservation;
+    private final StageHooks hooks;
+    private final Logger logger;
+    private volatile Loaded loaded;
+
+    /**
+     * Creates the service.
+     *
+     * @param plugin       owner of the PDC namespace
+     * @param config       loaded config
+     * @param identity     finds the item key of a stack
+     * @param preservation rate of a place
+     * @param hooks        extension points of later stages, {@link StageHooks#NONE} for none
+     * @param logger       plugin logger
+     */
+    public SpoilService(Plugin plugin, FoodConfig config, ItemIdentity identity,
+                        PreservationProvider preservation, StageHooks hooks, Logger logger) {
+        this.keys = new TagKeys(plugin);
+        this.identity = identity;
+        this.preservation = preservation;
+        this.hooks = hooks;
+        this.logger = logger;
+        this.loaded = load(config);
+    }
+
+    /** Switches to a freshly loaded config (reload). Curves and display texts are rebuilt. */
+    public void reconfigure(FoodConfig config) {
+        this.loaded = load(config);
+    }
+
+    /** The config currently in use. */
+    public FoodConfig config() {
+        return loaded.config();
+    }
+
+    /** The spoilage time (epoch ms, debug time scale applied) of the config currently in use. */
+    public long now() {
+        return loaded.clock().now();
+    }
+
+    /**
+     * Looks at one item and brings it up to date.
+     *
+     * @param item  the stack; edited in place, so it must be the live stack of its slot (or put back by the caller)
+     * @param place the inventory the item lies in, used for the preservation rate; may be {@code null}
+     * @return what was done
+     */
+    public InspectOutcome inspect(ItemStack item, Inventory place) {
+        if (item == null || item.isEmpty()) {
+            return InspectOutcome.IGNORED;
+        }
+        Loaded state = loaded;
+        Optional<Profile> profile = state.config().profileFor(identity.keyOf(item));
+        if (profile.isEmpty()) {
+            return InspectOutcome.IGNORED;
+        }
+        Entry entry = state.entries().get(profile.get().id());
+        TagState tags = PdcCodec.read(BukkitTags.readOnly(keys, item.getPersistentDataContainer()));
+        InspectPlan plan = InspectPlanner.plan(entry.spoilable(), tags, state.clock().now(),
+                preservation.rateFor(place), stage -> loreIsCurrent(item, state, entry, stage));
+        if (plan.change() == InspectPlan.Change.SKIPPED) {
+            debug(() -> "skipped " + item.getType() + ": mark of a newer version " + tags);
+            return InspectOutcome.IGNORED;
+        }
+        boolean written = plan.needsWrite();
+        if (written) {
+            write(item, plan, state, entry);
+        }
+        if (plan.rotten()) {
+            debug(() -> item.getType() + " [" + entry.profile().id() + "] is rotten");
+            hooks.onRotten(item, entry.profile());
+            return InspectOutcome.ROTTEN;
+        }
+        return written ? InspectOutcome.CHANGED : InspectOutcome.UNCHANGED;
+    }
+
+    /**
+     * Inspects every slot of an inventory and puts changed stacks back.
+     *
+     * @return how many stacks were changed
+     */
+    public int inspectInventory(Inventory inventory) {
+        int changed = 0;
+        for (int slot = 0; slot < inventory.getSize(); slot++) {
+            ItemStack item = inventory.getItem(slot);
+            if (inspect(item, inventory) == InspectOutcome.CHANGED) {
+                inventory.setItem(slot, item);
+                changed++;
+            }
+        }
+        return changed;
+    }
+
+    private void write(ItemStack item, InspectPlan plan, Loaded state, Entry entry) {
+        SpoilData data = plan.data();
+        item.editPersistentDataContainer(pdc -> PdcCodec.write(BukkitTags.writable(keys, pdc), data));
+        debug(() -> plan.change() + " " + item.getType() + " [" + data.profile() + "] anchor=" + data.anchor()
+                + " rate=" + data.rate() + " shown=" + data.shownStage());
+        if (plan.rewriteDisplay() && !plan.rotten()) {
+            Stage stage = entry.stages().get(plan.stageIndex());
+            List<Component> lore = state.renderer().apply(currentLore(item), stage);
+            item.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
+            hooks.onStageDisplayed(item, entry.profile(), stage);
+        }
+    }
+
+    private boolean loreIsCurrent(ItemStack item, Loaded state, Entry entry, int stageIndex) {
+        return state.renderer().isCurrent(currentLore(item), entry.stages().get(stageIndex));
+    }
+
+    private static List<Component> currentLore(ItemStack item) {
+        ItemLore lore = item.getData(DataComponentTypes.LORE);
+        return lore == null ? List.of() : lore.lines();
+    }
+
+    private Loaded load(FoodConfig config) {
+        Map<String, Entry> entries = new HashMap<>();
+        for (Profile profile : config.profiles().values()) {
+            entries.put(profile.id(), new Entry(profile, Spoilable.of(profile), profile.stages().stages()));
+        }
+        return new Loaded(config, SpoilClock.system(config.settings().timeScale()), DisplayRenderer.of(config),
+                Map.copyOf(entries));
+    }
+
+    private void debug(Supplier<String> message) {
+        if (loaded.config().settings().logLevel() == LogLevel.DEBUG) {
+            logger.info("[debug] " + message.get());
+        }
+    }
+}

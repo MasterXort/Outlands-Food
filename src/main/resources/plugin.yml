@@ -1,0 +1,20 @@
+name: Outlands-Food
+version: '${version}'
+main: ru.outlands.food.OutlandsFoodPlugin
+api-version: '1.21.11'
+description: Real-time food spoilage for the Outlands server
+softdepend: [Nexo, Shopkeepers]
+# The /outlands-food command is registered through Paper's Brigadier lifecycle API (stage 10), not here.
+permissions:
+  outlands-food.reload:
+    description: Reload all Outlands-Food configs
+    default: op
+  outlands-food.info:
+    description: Show spoilage data of the held item
+    default: op
+  outlands-food.set:
+    description: Set spoilage of the held item
+    default: op
+  outlands-food.strip:
+    description: Remove Outlands-Food data from the held item
+    default: op

@@ -1,0 +1,5 @@
+# Bread and baked goods
+bread:            { items: ["minecraft:bread"],            lifetime: 24h, stages: default, rot: rotten_scraps }
+cookie:           { items: ["minecraft:cookie"],           lifetime: 48h, stages: default, rot: rotten_scraps }
+pumpkin_pie:      { items: ["minecraft:pumpkin_pie"],      lifetime: 24h, stages: default, rot: rotten_scraps }
+cake:             { items: ["minecraft:cake"],             lifetime: 24h, stages: default, rot: rotten_scraps }

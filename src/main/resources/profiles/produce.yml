@@ -1,0 +1,9 @@
+# Fruits and vegetables
+apple:            { items: ["minecraft:apple"],            lifetime: 72h, stages: default, rot: rotten_produce }
+carrot:           { items: ["minecraft:carrot"],           lifetime: 72h, stages: default, rot: rotten_produce }
+potato:           { items: ["minecraft:potato"],           lifetime: 96h, stages: default, rot: rotten_produce }
+baked_potato:     { items: ["minecraft:baked_potato"],     lifetime: 24h, stages: default, rot: rotten_produce }
+beetroot:         { items: ["minecraft:beetroot"],         lifetime: 72h, stages: default, rot: rotten_produce }
+melon_slice:      { items: ["minecraft:melon_slice"],      lifetime: 12h, stages: default, rot: rotten_produce }
+sweet_berries:    { items: ["minecraft:sweet_berries"],    lifetime: 36h, stages: default, rot: rotten_produce }
+glow_berries:     { items: ["minecraft:glow_berries"],     lifetime: 36h, stages: default, rot: rotten_produce }

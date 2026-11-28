@@ -1,0 +1,7 @@
+# Raw and cooked fish
+cod:              { items: ["minecraft:cod"],              lifetime: 8h,  stages: default, rot: rotten_scraps }
+salmon:           { items: ["minecraft:salmon"],           lifetime: 8h,  stages: default, rot: rotten_scraps }
+tropical_fish:    { items: ["minecraft:tropical_fish"],    lifetime: 8h,  stages: default, rot: rotten_scraps }
+pufferfish:       { items: ["minecraft:pufferfish"],       lifetime: 8h,  stages: default, rot: rotten_scraps }
+cooked_cod:       { items: ["minecraft:cooked_cod"],       lifetime: 16h, stages: default, rot: rotten_scraps }
+cooked_salmon:    { items: ["minecraft:cooked_salmon"],    lifetime: 16h, stages: default, rot: rotten_scraps }

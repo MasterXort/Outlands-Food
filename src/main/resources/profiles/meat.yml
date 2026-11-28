@@ -1,0 +1,18 @@
+# Raw and cooked meat
+# Profile schema:
+#   <profile_id>:
+#     items: ["minecraft:...", "nexo:..."]   # an item key may be in one profile only
+#     lifetime: 24h                          # fresh -> 100% spoiled
+#     stages: default                        # preset id from stages.yml
+#     rot: rotten_scraps                     # rot group id from rot_groups.yml
+#     batch: 30m                             # optional, overrides settings.batch
+beef:             { items: ["minecraft:beef"],             lifetime: 12h, stages: default, rot: rotten_scraps }
+porkchop:         { items: ["minecraft:porkchop"],         lifetime: 12h, stages: default, rot: rotten_scraps }
+chicken:          { items: ["minecraft:chicken"],          lifetime: 12h, stages: default, rot: rotten_scraps }
+mutton:           { items: ["minecraft:mutton"],           lifetime: 12h, stages: default, rot: rotten_scraps }
+rabbit:           { items: ["minecraft:rabbit"],           lifetime: 12h, stages: default, rot: rotten_scraps }
+cooked_beef:      { items: ["minecraft:cooked_beef"],      lifetime: 24h, stages: default, rot: rotten_scraps }
+cooked_porkchop:  { items: ["minecraft:cooked_porkchop"],  lifetime: 24h, stages: default, rot: rotten_scraps }
+cooked_chicken:   { items: ["minecraft:cooked_chicken"],   lifetime: 24h, stages: default, rot: rotten_scraps }
+cooked_mutton:    { items: ["minecraft:cooked_mutton"],    lifetime: 24h, stages: default, rot: rotten_scraps }
+cooked_rabbit:    { items: ["minecraft:cooked_rabbit"],    lifetime: 24h, stages: default, rot: rotten_scraps }

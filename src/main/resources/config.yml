@@ -1,0 +1,8 @@
+# Outlands-Food - general settings
+settings:
+  batch: 30m            # rounding step for freshness batches (same batch = stackable)
+  scan_interval: 60s    # how often online players' inventories are re-checked
+
+debug:
+  time_scale: 1.0       # TEST SERVERS ONLY: speeds up spoilage. Warns on startup if not 1.0
+  log_level: info       # info | debug

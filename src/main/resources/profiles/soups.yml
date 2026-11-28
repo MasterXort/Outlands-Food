@@ -1,0 +1,5 @@
+# Soups and stews
+mushroom_stew:    { items: ["minecraft:mushroom_stew"],    lifetime: 12h, stages: default, rot: rotten_bowl }
+rabbit_stew:      { items: ["minecraft:rabbit_stew"],      lifetime: 12h, stages: default, rot: rotten_bowl }
+beetroot_soup:    { items: ["minecraft:beetroot_soup"],    lifetime: 12h, stages: default, rot: rotten_bowl }
+suspicious_stew:  { items: ["minecraft:suspicious_stew"],  lifetime: 12h, stages: default, rot: rotten_bowl }

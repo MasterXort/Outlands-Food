@@ -3,6 +3,8 @@ package ru.outlands.food;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Optional;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.plugin.java.JavaPlugin;
 import ru.outlands.food.config.BukkitEffectTypeChecker;
 import ru.outlands.food.config.BukkitItemKeyChecker;
@@ -15,15 +17,19 @@ import ru.outlands.food.core.ItemIdentity;
 import ru.outlands.food.integration.NexoIdResolver;
 import ru.outlands.food.listener.ConsumeListener;
 import ru.outlands.food.listener.FoodLevelFallbackListener;
+import ru.outlands.food.listener.RotInteractionListener;
 import ru.outlands.food.listener.TaggingListener;
 import ru.outlands.food.preservation.ConstantPreservationProvider;
 import org.bukkit.inventory.ItemStack;
 import ru.outlands.food.config.model.Profile;
 import ru.outlands.food.config.model.Stage;
 import ru.outlands.food.service.FoodComponentApplier;
+import ru.outlands.food.service.ItemKeyFactory;
 import ru.outlands.food.service.PlayerScanner;
+import ru.outlands.food.service.RotService;
 import ru.outlands.food.service.SpoilService;
 import ru.outlands.food.service.StageHooks;
+import ru.outlands.food.service.VanillaItemKeyFactory;
 import ru.outlands.food.task.PeriodicScanTask;
 import ru.outlands.food.task.ScanSchedule;
 
@@ -47,17 +53,26 @@ public final class OutlandsFoodPlugin extends JavaPlugin {
     public void onEnable() {
         FoodConfig config = loadConfig();
         FoodComponentApplier applier = new FoodComponentApplier(FoodComponentApplier.vanillaPrototypes(), getLogger());
+        ItemKeyFactory itemFactory = new VanillaItemKeyFactory();
+        ItemIdentity identity = new ItemIdentity(NexoIdResolver.NONE);
+        RotService rot = new RotService(itemFactory, getLogger());
         StageHooks hooks = new StageHooks() {
             @Override
             public void onStageDisplayed(ItemStack item, Profile profile, Stage stage) {
                 applier.apply(item, stage);
             }
+
+            @Override
+            public Optional<ItemStack> onRotten(ItemStack food, Profile profile, Inventory place) {
+                return rot.convert(food, profile, place);
+            }
         };
-        service = new SpoilService(this, config, new ItemIdentity(NexoIdResolver.NONE),
+        service = new SpoilService(this, config, identity,
                 new ConstantPreservationProvider(), hooks, getLogger());
         PlayerScanner scanner = new PlayerScanner(service);
         getServer().getPluginManager().registerEvents(new TaggingListener(this, service, scanner), this);
         getServer().getPluginManager().registerEvents(new ConsumeListener(service), this);
+        getServer().getPluginManager().registerEvents(new RotInteractionListener(service, identity, itemFactory), this);
         if (FOOD_LEVEL_FALLBACK) {
             getServer().getPluginManager().registerEvents(new FoodLevelFallbackListener(this, service, applier), this);
         }

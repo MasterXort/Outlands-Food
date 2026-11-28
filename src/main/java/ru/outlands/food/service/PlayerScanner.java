@@ -2,7 +2,6 @@ package ru.outlands.food.service;
 
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
 /**
@@ -42,11 +41,7 @@ public final class PlayerScanner {
      * @return 1 if the cursor stack was changed, otherwise 0
      */
     public int inspectCursor(Player player, Inventory place) {
-        ItemStack cursor = player.getItemOnCursor();
-        if (service.inspect(cursor, place) == InspectOutcome.CHANGED) {
-            player.setItemOnCursor(cursor);
-            return 1;
-        }
-        return 0;
+        InspectOutcome outcome = service.inspect(StackSlot.of(player::getItemOnCursor, player::setItemOnCursor), place);
+        return outcome == InspectOutcome.CHANGED || outcome == InspectOutcome.ROTTEN ? 1 : 0;
     }
 }

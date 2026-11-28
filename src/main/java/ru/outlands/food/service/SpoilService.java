@@ -5,6 +5,7 @@ import io.papermc.paper.datacomponent.item.ItemLore;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
@@ -27,7 +28,8 @@ import ru.outlands.food.preservation.PreservationProvider;
  * {@code inspect} (spec 5): marks an item, corrects its rate, finds its stage and keeps the lore line in step.
  * The decisions are made by {@link InspectPlanner}; this class only reads and writes the item.
  *
- * <p>The food components of a stage (stage 5) and the rot conversion (stage 6) are called through {@link StageHooks}.
+ * <p>The food components of a stage (stage 5) and the rot conversion (stage 6, needs a {@link StackSlot}) are called
+ * through {@link StageHooks}.
  * {@code now} always comes from the {@link SpoilClock} of the loaded config, the only place where the debug time
  * scale is applied.
  */
@@ -91,13 +93,52 @@ public final class SpoilService {
      * @return what was done
      */
     public InspectOutcome inspect(ItemStack item, Inventory place) {
+        return run(item, place).outcome();
+    }
+
+    /**
+     * Like {@link #inspect(ItemStack, Inventory)}, but also does what the outcome calls for with the slot: a changed
+     * stack is put back, and rotten food is replaced by rot (spec 8, through {@link StageHooks#onRotten}). If the rot
+     * cannot be built the food stays, and is put back if its mark was written.
+     *
+     * @param slot  where the stack lies; read once, written at most once
+     * @param place the inventory the item lies in (the rate of the place; overflow of a rot conversion goes here);
+     *              must not be {@code null}
+     * @return what was found: {@code ROTTEN} also when the food was replaced
+     */
+    public InspectOutcome inspect(StackSlot slot, Inventory place) {
+        Objects.requireNonNull(place, "place");
+        ItemStack item = slot.get();
+        Inspection result = run(item, place);
+        switch (result.outcome()) {
+            case CHANGED -> slot.set(item);
+            case ROTTEN -> {
+                Optional<ItemStack> rot = hooks.onRotten(item, result.profile(), place);
+                if (rot.isPresent()) {
+                    debug(() -> item.getAmount() + " x " + item.getType() + " [" + result.profile().id()
+                            + "] -> " + rot.get().getAmount() + " x " + rot.get().getType());
+                    slot.set(rot.get());
+                } else if (result.written()) {
+                    slot.set(item);
+                }
+            }
+            case IGNORED, UNCHANGED -> { }
+        }
+        return result.outcome();
+    }
+
+    private record Inspection(InspectOutcome outcome, Profile profile, boolean written) {
+        static final Inspection IGNORED = new Inspection(InspectOutcome.IGNORED, null, false);
+    }
+
+    private Inspection run(ItemStack item, Inventory place) {
         if (item == null || item.isEmpty()) {
-            return InspectOutcome.IGNORED;
+            return Inspection.IGNORED;
         }
         Loaded state = loaded;
         Optional<Profile> profile = state.config().profileFor(identity.keyOf(item));
         if (profile.isEmpty()) {
-            return InspectOutcome.IGNORED;
+            return Inspection.IGNORED;
         }
         Entry entry = state.entries().get(profile.get().id());
         TagState tags = PdcCodec.read(BukkitTags.readOnly(keys, item.getPersistentDataContainer()));
@@ -105,7 +146,7 @@ public final class SpoilService {
                 preservation.rateFor(place), stage -> loreIsCurrent(item, state, entry, stage));
         if (plan.change() == InspectPlan.Change.SKIPPED) {
             debug(() -> "skipped " + item.getType() + ": mark of a newer version " + tags);
-            return InspectOutcome.IGNORED;
+            return Inspection.IGNORED;
         }
         boolean written = plan.needsWrite();
         if (written) {
@@ -113,10 +154,9 @@ public final class SpoilService {
         }
         if (plan.rotten()) {
             debug(() -> item.getType() + " [" + entry.profile().id() + "] is rotten");
-            hooks.onRotten(item, entry.profile());
-            return InspectOutcome.ROTTEN;
+            return new Inspection(InspectOutcome.ROTTEN, entry.profile(), written);
         }
-        return written ? InspectOutcome.CHANGED : InspectOutcome.UNCHANGED;
+        return new Inspection(written ? InspectOutcome.CHANGED : InspectOutcome.UNCHANGED, entry.profile(), written);
     }
 
     /**
@@ -152,9 +192,8 @@ public final class SpoilService {
     public int inspectInventory(Inventory inventory) {
         int changed = 0;
         for (int slot = 0; slot < inventory.getSize(); slot++) {
-            ItemStack item = inventory.getItem(slot);
-            if (inspect(item, inventory) == InspectOutcome.CHANGED) {
-                inventory.setItem(slot, item);
+            InspectOutcome outcome = inspect(StackSlot.of(inventory, slot), inventory);
+            if (outcome == InspectOutcome.CHANGED || outcome == InspectOutcome.ROTTEN) {
                 changed++;
             }
         }

@@ -11,13 +11,12 @@ import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.plugin.Plugin;
-import ru.outlands.food.service.InspectOutcome;
 import ru.outlands.food.service.InventoryPolicy;
 import ru.outlands.food.service.PlayerScanner;
 import ru.outlands.food.service.SpoilService;
+import ru.outlands.food.service.StackSlot;
 
 /**
  * Triggers of {@code inspect} (spec 5.1): pickup, clicks, drags, opening a container, changing the hotbar slot and
@@ -45,10 +44,7 @@ public final class TaggingListener implements Listener {
             return;
         }
         Item entity = event.getItem();
-        ItemStack stack = entity.getItemStack();
-        if (service.inspect(stack, player.getInventory()) == InspectOutcome.CHANGED) {
-            entity.setItemStack(stack);
-        }
+        service.inspect(StackSlot.of(entity::getItemStack, entity::setItemStack), player.getInventory());
     }
 
     /** A click: the clicked stack (in an allowed inventory) and the stack on the cursor. */
@@ -59,16 +55,10 @@ public final class TaggingListener implements Listener {
         }
         Inventory clicked = event.getClickedInventory();
         if (clicked != null && InventoryPolicy.allows(clicked)) {
-            ItemStack current = event.getCurrentItem();
-            if (service.inspect(current, clicked) == InspectOutcome.CHANGED) {
-                event.setCurrentItem(current);
-            }
+            service.inspect(StackSlot.of(event::getCurrentItem, event::setCurrentItem), clicked);
         }
         if (InventoryPolicy.allowsCursor(event.getView().getTopInventory())) {
-            ItemStack cursor = event.getCursor();
-            if (service.inspect(cursor, player.getInventory()) == InspectOutcome.CHANGED) {
-                event.setCursor(cursor);
-            }
+            service.inspect(StackSlot.of(event::getCursor, event::setCursor), player.getInventory());
         }
     }
 
@@ -97,10 +87,7 @@ public final class TaggingListener implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onHeld(PlayerItemHeldEvent event) {
         PlayerInventory inventory = event.getPlayer().getInventory();
-        ItemStack held = inventory.getItem(event.getNewSlot());
-        if (service.inspect(held, inventory) == InspectOutcome.CHANGED) {
-            inventory.setItem(event.getNewSlot(), held);
-        }
+        service.inspect(StackSlot.of(inventory, event.getNewSlot()), inventory);
     }
 
     /** A player joins: process the whole inventory. */

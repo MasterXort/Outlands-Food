@@ -1,5 +1,7 @@
 package ru.outlands.food.service;
 
+import java.util.Optional;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import ru.outlands.food.config.model.Profile;
 import ru.outlands.food.config.model.Stage;
@@ -20,9 +22,15 @@ public interface StageHooks {
     }
 
     /**
-     * Called when an item reached 100% spoilage: the place where it turns into rot (spec 8, stage 6). The item
-     * is still the food at this point; the implementation may change the signature once it knows what it needs.
+     * Called when an item reached 100% spoilage and its slot is known (spec 8, stage 6). The food is still the food
+     * at this point.
+     *
+     * @param food    the rotten stack, not to be modified
+     * @param profile its profile
+     * @param place   the inventory it lies in, for items that do not fit into the replacement
+     * @return the stack that replaces the food in its slot, or empty to leave the food as it is
      */
-    default void onRotten(ItemStack item, Profile profile) {
+    default Optional<ItemStack> onRotten(ItemStack food, Profile profile, Inventory place) {
+        return Optional.empty();
     }
 }

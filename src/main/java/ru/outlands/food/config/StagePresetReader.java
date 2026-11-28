@@ -20,7 +20,7 @@ final class StagePresetReader {
     private StagePresetReader() {
     }
 
-    static Map<String, StagePreset> read(Optional<YamlConfiguration> yaml, Issues issues) {
+    static Map<String, StagePreset> read(Optional<YamlConfiguration> yaml, EffectTypeChecker effects, Issues issues) {
         Map<String, StagePreset> presets = new LinkedHashMap<>();
         if (yaml.isEmpty()) {
             return presets;
@@ -37,7 +37,7 @@ final class StagePresetReader {
         }
         for (String id : section.getKeys(false)) {
             try {
-                presets.put(id, readPreset(id, section.get(id), issues));
+                presets.put(id, readPreset(id, section.get(id), effects, issues));
             } catch (ConfigException e) {
                 issues.error(FILE, id, e.getMessage());
             }
@@ -45,7 +45,7 @@ final class StagePresetReader {
         return presets;
     }
 
-    private static StagePreset readPreset(String id, Object value, Issues issues) {
+    private static StagePreset readPreset(String id, Object value, EffectTypeChecker effects, Issues issues) {
         if (!(value instanceof List<?> list)) {
             throw new ConfigException("a preset must be a list of stages");
         }
@@ -54,12 +54,13 @@ final class StagePresetReader {
             if (!(list.get(i) instanceof Map<?, ?> map)) {
                 throw new ConfigException("stage #" + (i + 1) + " must be a mapping (id, until, display, ...)");
             }
-            stages.add(readStage(map, "stage #" + (i + 1), issues.warner(FILE, id)));
+            stages.add(readStage(map, "stage #" + (i + 1), effects, issues.warner(FILE, id)));
         }
         return new StagePreset(id, stages);
     }
 
-    private static Stage readStage(Map<?, ?> map, String where, java.util.function.Consumer<String> warn) {
+    private static Stage readStage(Map<?, ?> map, String where, EffectTypeChecker checker,
+                                   java.util.function.Consumer<String> warn) {
         Fields f = new Fields(map, where, warn);
         String id = f.requireText("id");
         String label = "stage '" + id + "'";
@@ -80,13 +81,14 @@ final class StagePresetReader {
             if (!(rawEffects.get(i) instanceof Map<?, ?> effectMap)) {
                 throw new ConfigException(label + ": effect #" + (i + 1) + " must be a mapping");
             }
-            effects.add(readEffect(effectMap, label + " effect #" + (i + 1), warn));
+            effects.add(readEffect(effectMap, label + " effect #" + (i + 1), checker, warn));
         }
         f.warnUnknownKeys();
         return new Stage(id, until, display, food, saturation, effects);
     }
 
-    private static StageEffect readEffect(Map<?, ?> map, String where, java.util.function.Consumer<String> warn) {
+    private static StageEffect readEffect(Map<?, ?> map, String where, EffectTypeChecker checker,
+                                          java.util.function.Consumer<String> warn) {
         Fields f = new Fields(map, where, warn);
         String type = f.requireText("type");
         int level = f.requireInt("level");
@@ -94,6 +96,10 @@ final class StagePresetReader {
         // The spec says the chance is 100% for now ([TBD] in section 19), so an absent value means 1.0.
         double probability = f.optionalNumber("probability").orElse(1.0);
         f.warnUnknownKeys();
-        return new StageEffect(type, level, duration, probability);
+        StageEffect effect = new StageEffect(type, level, duration, probability);
+        if (!checker.exists(type)) {
+            throw new ConfigException(where + ": effect type '" + type + "' does not exist");
+        }
+        return effect;
     }
 }

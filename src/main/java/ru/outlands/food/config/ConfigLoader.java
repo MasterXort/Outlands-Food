@@ -44,14 +44,26 @@ public final class ConfigLoader {
     private static final String PROFILES_DIR = "profiles";
 
     private final ItemKeyChecker checker;
+    private final EffectTypeChecker effectChecker;
 
     /**
-     * Creates a loader.
+     * Creates a loader that accepts every well-formed effect type.
      *
      * @param checker decides whether item keys exist; {@link ItemKeyChecker#formatOnly()} checks nothing
      */
     public ConfigLoader(ItemKeyChecker checker) {
+        this(checker, EffectTypeChecker.formatOnly());
+    }
+
+    /**
+     * Creates a loader.
+     *
+     * @param checker       decides whether item keys exist; {@link ItemKeyChecker#formatOnly()} checks nothing
+     * @param effectChecker decides whether effect types of stages exist; an unknown type rejects its preset
+     */
+    public ConfigLoader(ItemKeyChecker checker, EffectTypeChecker effectChecker) {
         this.checker = checker;
+        this.effectChecker = effectChecker;
     }
 
     /**
@@ -65,7 +77,8 @@ public final class ConfigLoader {
         Settings settings = SettingsReader.read(
                 YamlFiles.read(pluginFolder, SettingsReader.FILE, ConfigIssue.Severity.WARNING, issues), issues);
         Map<String, StagePreset> presets = StagePresetReader.read(
-                YamlFiles.read(pluginFolder, StagePresetReader.FILE, ConfigIssue.Severity.ERROR, issues), issues);
+                YamlFiles.read(pluginFolder, StagePresetReader.FILE, ConfigIssue.Severity.ERROR, issues), effectChecker,
+                issues);
         Map<String, RotGroup> rotGroups = RotGroupReader.read(
                 YamlFiles.read(pluginFolder, RotGroupReader.FILE, ConfigIssue.Severity.ERROR, issues), checker,
                 issues);

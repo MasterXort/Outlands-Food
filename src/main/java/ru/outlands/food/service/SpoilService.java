@@ -120,6 +120,31 @@ public final class SpoilService {
     }
 
     /**
+     * The stage an item's mark says is shown on it (spec 3.4 {@code shown_stage}). Read-only: nothing is marked,
+     * settled or rewritten.
+     *
+     * @param item any stack
+     * @return the stage, or empty if the item has no profile, no usable mark or an unknown stage id
+     */
+    public Optional<Stage> shownStage(ItemStack item) {
+        if (item == null || item.isEmpty()) {
+            return Optional.empty();
+        }
+        Loaded state = loaded;
+        Optional<Profile> profile = state.config().profileFor(identity.keyOf(item));
+        if (profile.isEmpty()) {
+            return Optional.empty();
+        }
+        TagState tags = PdcCodec.read(BukkitTags.readOnly(keys, item.getPersistentDataContainer()));
+        if (!(tags instanceof TagState.Present present) || present.data().shownStage() == null) {
+            return Optional.empty();
+        }
+        return state.entries().get(profile.get().id()).stages().stream()
+                .filter(stage -> stage.id().equals(present.data().shownStage()))
+                .findFirst();
+    }
+
+    /**
      * Inspects every slot of an inventory and puts changed stacks back.
      *
      * @return how many stacks were changed

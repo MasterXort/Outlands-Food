@@ -4,6 +4,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import org.bukkit.plugin.java.JavaPlugin;
+import ru.outlands.food.config.BukkitEffectTypeChecker;
 import ru.outlands.food.config.BukkitItemKeyChecker;
 import ru.outlands.food.config.ConfigIssue;
 import ru.outlands.food.config.ConfigLoadResult;
@@ -12,8 +13,14 @@ import ru.outlands.food.config.FoodConfig;
 import ru.outlands.food.config.model.Settings;
 import ru.outlands.food.core.ItemIdentity;
 import ru.outlands.food.integration.NexoIdResolver;
+import ru.outlands.food.listener.ConsumeListener;
+import ru.outlands.food.listener.FoodLevelFallbackListener;
 import ru.outlands.food.listener.TaggingListener;
 import ru.outlands.food.preservation.ConstantPreservationProvider;
+import org.bukkit.inventory.ItemStack;
+import ru.outlands.food.config.model.Profile;
+import ru.outlands.food.config.model.Stage;
+import ru.outlands.food.service.FoodComponentApplier;
 import ru.outlands.food.service.PlayerScanner;
 import ru.outlands.food.service.SpoilService;
 import ru.outlands.food.service.StageHooks;
@@ -23,20 +30,37 @@ import ru.outlands.food.task.ScanSchedule;
 /**
  * Entry point of Outlands-Food: real-time food spoilage.
  *
- * <p>Stage 4 wiring: configs, the spoilage service, the tagging triggers and the periodic scan. Food components,
- * rot, cooking, Nexo, the API and the command are added in later stages.
+ * <p>Wiring up to stage 5: configs, the spoilage service, the tagging triggers, the periodic scan, food components
+ * and eating. Rot, cooking, Nexo, the API and the command are added in later stages.
  */
 public final class OutlandsFoodPlugin extends JavaPlugin {
+
+    /**
+     * Spec 7.2 fallback: set nutrition and saturation by hand on eating. Off until a server test shows that the
+     * game does not apply the components written onto the item (see HANDOFF-food.md).
+     */
+    private static final boolean FOOD_LEVEL_FALLBACK = false;
 
     private SpoilService service;
 
     @Override
     public void onEnable() {
         FoodConfig config = loadConfig();
+        FoodComponentApplier applier = new FoodComponentApplier(FoodComponentApplier.vanillaPrototypes(), getLogger());
+        StageHooks hooks = new StageHooks() {
+            @Override
+            public void onStageDisplayed(ItemStack item, Profile profile, Stage stage) {
+                applier.apply(item, stage);
+            }
+        };
         service = new SpoilService(this, config, new ItemIdentity(NexoIdResolver.NONE),
-                new ConstantPreservationProvider(), StageHooks.NONE, getLogger());
+                new ConstantPreservationProvider(), hooks, getLogger());
         PlayerScanner scanner = new PlayerScanner(service);
         getServer().getPluginManager().registerEvents(new TaggingListener(this, service, scanner), this);
+        getServer().getPluginManager().registerEvents(new ConsumeListener(service), this);
+        if (FOOD_LEVEL_FALLBACK) {
+            getServer().getPluginManager().registerEvents(new FoodLevelFallbackListener(this, service, applier), this);
+        }
         ScanSchedule schedule = ScanSchedule.of(config.settings().scanInterval());
         getServer().getScheduler().runTaskTimer(this, new PeriodicScanTask(getServer(), scanner, schedule), 1L, 1L);
         if (getServer().getPluginManager().getPlugin("Nexo") != null) {
@@ -62,7 +86,7 @@ public final class OutlandsFoodPlugin extends JavaPlugin {
             ConfigLoader.DEFAULT_RESOURCES.forEach(resource -> saveResource(resource, false));
         }
         try {
-            ConfigLoadResult result = new ConfigLoader(new BukkitItemKeyChecker()).load(folder);
+            ConfigLoadResult result = new ConfigLoader(new BukkitItemKeyChecker(), new BukkitEffectTypeChecker()).load(folder);
             for (ConfigIssue issue : result.issues()) {
                 if (issue.severity() == ConfigIssue.Severity.ERROR) {
                     getLogger().severe(issue.format());

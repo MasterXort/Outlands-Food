@@ -95,6 +95,21 @@ public final class FoodComponentApplier {
         applyEffects(item, base.consumable(), stage);
     }
 
+    /**
+     * Puts the prototype's {@code food} and {@code consumable} back, undoing every {@link #apply}. An item whose
+     * prototype has no {@code food} is left alone (nothing was ever written onto it).
+     *
+     * @param item the stack, edited in place
+     */
+    public void restore(ItemStack item) {
+        Base base = prototypes.apply(item);
+        if (base.food() == null) {
+            return;
+        }
+        item.setData(DataComponentTypes.FOOD, base.food());
+        restorePrototype(item, base.consumable());
+    }
+
     private void applyEffects(ItemStack item, Consumable prototype, Stage stage) {
         List<ConsumeEffect> extra = stageEffects(stage);
         if (extra.isEmpty() || prototype == null) {

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
@@ -186,6 +187,36 @@ public final class SpoilService {
                     spoilable.get().curve().lifetimeMs()));
         }
         return Ingredient.unmarked();
+    }
+
+    /**
+     * Current progress of an item. Read-only: nothing is marked, settled or rewritten.
+     *
+     * @return progress in permille (an item with no usable mark is fresh, 0; rotten food has 1000 or more); empty if
+     *         the item has no profile or carries a mark of a newer version that cannot be read
+     */
+    public OptionalInt progressOf(ItemStack item) {
+        Optional<Spoilable> spoilable = spoilableOf(item);
+        if (spoilable.isEmpty()) {
+            return OptionalInt.empty();
+        }
+        TagState tags = PdcCodec.read(BukkitTags.readOnly(keys, item.getPersistentDataContainer()));
+        if (tags instanceof TagState.Present present) {
+            SpoilData data = present.data();
+            return OptionalInt.of(SpoilMath.progressPermille(data.anchor(), data.rate(), now(),
+                    spoilable.get().curve().lifetimeMs()));
+        }
+        return tags instanceof TagState.Unsupported ? OptionalInt.empty() : OptionalInt.of(0);
+    }
+
+    /** The plugin's PDC keys (for {@link StripService}). */
+    TagKeys tagKeys() {
+        return keys;
+    }
+
+    /** The display renderer of the config in use (for {@link StripService}). */
+    DisplayRenderer renderer() {
+        return loaded.renderer();
     }
 
     /**

@@ -7,7 +7,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
+import ru.outlands.food.api.OutlandsFoodApi;
 import ru.outlands.food.config.BukkitEffectTypeChecker;
 import ru.outlands.food.config.BukkitItemKeyChecker;
 import ru.outlands.food.config.ConfigIssue;
@@ -34,10 +36,12 @@ import ru.outlands.food.service.CraftingService;
 import ru.outlands.food.service.FirstOfItemKeyFactory;
 import ru.outlands.food.service.FoodComponentApplier;
 import ru.outlands.food.service.ItemKeyFactory;
+import ru.outlands.food.service.OutlandsFoodApiImpl;
 import ru.outlands.food.service.PlayerScanner;
 import ru.outlands.food.service.RotService;
 import ru.outlands.food.service.SpoilService;
 import ru.outlands.food.service.StageHooks;
+import ru.outlands.food.service.StripService;
 import ru.outlands.food.service.VanillaItemKeyFactory;
 import ru.outlands.food.task.PeriodicScanTask;
 import ru.outlands.food.task.ScanSchedule;
@@ -45,8 +49,9 @@ import ru.outlands.food.task.ScanSchedule;
 /**
  * Entry point of Outlands-Food: real-time food spoilage.
  *
- * <p>Wiring up to stage 8: configs, the spoilage service, the tagging triggers, the periodic scan, food components,
- * eating, rot, cooking, crafting and Nexo. The API and the command are added in later stages.
+ * <p>Wiring up to stage 9: configs, the spoilage service, the tagging triggers, the periodic scan, food components,
+ * eating, rot, cooking, crafting, Nexo and the public API ({@link OutlandsFoodApi}, registered with the services
+ * manager). The command is added in a later stage.
  */
 public final class OutlandsFoodPlugin extends JavaPlugin {
 
@@ -85,6 +90,8 @@ public final class OutlandsFoodPlugin extends JavaPlugin {
         };
         service = new SpoilService(this, config, identity,
                 new ConstantPreservationProvider(), hooks, getLogger());
+        getServer().getServicesManager().register(OutlandsFoodApi.class,
+                new OutlandsFoodApiImpl(service, new StripService(service, applier)), this, ServicePriority.Normal);
         PlayerScanner scanner = new PlayerScanner(service);
         getServer().getPluginManager().registerEvents(new TaggingListener(this, service, scanner), this);
         getServer().getPluginManager().registerEvents(new ConsumeListener(service), this);
@@ -105,6 +112,7 @@ public final class OutlandsFoodPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        getServer().getServicesManager().unregisterAll(this);
         getLogger().info("Outlands-Food disabled");
     }
 

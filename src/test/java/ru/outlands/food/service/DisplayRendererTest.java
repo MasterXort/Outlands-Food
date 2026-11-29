@@ -99,6 +99,25 @@ class DisplayRendererTest {
     }
 
     @Test
+    void withoutOursDropsEveryLineOfAnyStageAndKeepsTheRest() {
+        List<Component> lore = List.of(text("Rye bread"), text("Свежее"), text(""), text("Старое"), text("Baked"));
+        assertEquals(List.of("Rye bread", "", "Baked"), plain(renderer.withoutOurs(lore)));
+    }
+
+    @Test
+    void withoutOursOfForeignLoreChangesNothing() {
+        List<Component> lore = List.of(text("Rye bread"), text("Baked"));
+        assertEquals(List.of("Rye bread", "Baked"), plain(renderer.withoutOurs(lore)));
+    }
+
+    @Test
+    void hasOursSeesALineOfAnyStage() {
+        assertTrue(renderer.hasOurs(List.of(text("Rye bread"), text("Старое"))));
+        assertFalse(renderer.hasOurs(List.of(text("Rye bread"), text(""))));
+        assertFalse(renderer.hasOurs(List.of()));
+    }
+
+    @Test
     void duplicatedLineIsNotCurrent() {
         assertFalse(renderer.isCurrent(List.of(text("Свежее"), text("Rye bread"), text("Свежее")), FRESH));
     }

@@ -61,14 +61,34 @@ public final class DisplayRenderer {
      * @return the new lore
      */
     public List<Component> apply(List<Component> lore, Stage stage) {
+        List<Component> result = withoutOurs(lore);
+        result.add(line(stage));
+        return result;
+    }
+
+    /**
+     * Lore with every line of ours removed (of any stage), used by {@code strip}.
+     *
+     * @param lore current lore, not modified
+     * @return a new, modifiable list
+     */
+    public List<Component> withoutOurs(List<Component> lore) {
         List<Component> result = new ArrayList<>(lore.size() + 1);
         for (Component line : lore) {
-            if (!ours.contains(PLAIN.serialize(line))) {
+            if (!isOurs(line)) {
                 result.add(line);
             }
         }
-        result.add(line(stage));
         return result;
+    }
+
+    /** Whether the lore holds a line of ours (of any stage). */
+    public boolean hasOurs(List<Component> lore) {
+        return lore.stream().anyMatch(this::isOurs);
+    }
+
+    private boolean isOurs(Component line) {
+        return ours.contains(PLAIN.serialize(line));
     }
 
     /** Whether the lore already is what {@link #apply} would produce: exactly our line of this stage, last. */

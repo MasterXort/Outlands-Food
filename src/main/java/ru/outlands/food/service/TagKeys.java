@@ -1,6 +1,8 @@
 package ru.outlands.food.service;
 
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.bukkit.NamespacedKey;
 import org.bukkit.plugin.Plugin;
@@ -16,6 +18,11 @@ final class TagKeys {
                 PdcCodec.KEY_RATE, PdcCodec.KEY_SHOWN_STAGE, PdcCodec.KEY_FROZEN_AGE}) {
             keys.put(name, new NamespacedKey(plugin, name));
         }
+    }
+
+    /** Every key of the plugin, the reserved {@code frozen_age} included. */
+    Collection<NamespacedKey> all() {
+        return List.copyOf(keys.values());
     }
 
     NamespacedKey key(String name) {

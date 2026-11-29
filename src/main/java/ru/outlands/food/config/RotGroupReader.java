@@ -55,14 +55,26 @@ final class RotGroupReader {
             throw new ConfigException("compost_chance is required when compostable is true");
         }
         RotGroup group = new RotGroup(id, item, emptyInto, compostable, chance.orElse(0.0));
-        requireExisting(checker, item, "item");
-        emptyInto.ifPresent(key -> requireExisting(checker, key, "empty_into"));
+        checkExisting(checker, item, "item", id, issues);
+        emptyInto.ifPresent(key -> checkExisting(checker, key, "empty_into", id, issues));
         return group;
     }
 
-    private static void requireExisting(ItemKeyChecker checker, ItemKey key, String field) {
-        if (checker.check(key) == ItemExistence.MISSING) {
-            throw new ConfigException(field + " '" + key + "' does not exist");
+    /**
+     * A missing vanilla item is a typo: the group is rejected. A missing Nexo item is only a warning: the group
+     * stays loaded and the rot item is substituted at runtime (owner decision, first-run review).
+     */
+    private static void checkExisting(ItemKeyChecker checker, ItemKey key, String field, String id, Issues issues) {
+        if (checker.check(key) != ItemExistence.MISSING) {
+            return;
         }
+        String message = field + " '" + key + "' does not exist";
+        if (key.namespace() != ItemKey.Namespace.NEXO) {
+            throw new ConfigException(message);
+        }
+        String effect = field.equals("item")
+                ? "the group stays loaded, rot is substituted with minecraft:rotten_flesh"
+                : "the group stays loaded, nothing is taken when this item cannot be built";
+        issues.warning(FILE, id, message + ": " + effect);
     }
 }

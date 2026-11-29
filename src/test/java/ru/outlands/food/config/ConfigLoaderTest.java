@@ -335,8 +335,27 @@ class ConfigLoaderTest {
     }
 
     @Test
-    void rotItemReportedMissingRejectsProfilesOfThatGroup() {
+    void missingNexoRotItemIsOnlyAWarningAndTheGroupStaysLoaded() {
         loader = new ConfigLoader(key -> key.toString().equals("nexo:rotten_scraps")
+                ? ItemExistence.MISSING : ItemExistence.UNKNOWN);
+        ConfigLoadResult r = load();
+        assertTrue(anyIssue(r, ConfigIssue.Severity.WARNING, "rot_groups.yml", "rotten_scraps"));
+        assertTrue(r.config().rotGroups().containsKey("rotten_scraps"));
+        assertEquals(0, r.errorCount());
+        assertEquals(Set.of("bread", "stew"), r.config().profiles().keySet());
+    }
+
+    @Test
+    void missingVanillaRotItemIsStillAnErrorAndRejectsProfilesOfThatGroup() throws IOException {
+        write("rot_groups.yml", """
+                groups:
+                  rotten_scraps:
+                    item: "minecraft:rotten_fleshh"
+                  rotten_bowl:
+                    item: "nexo:rotten_bowl"
+                    empty_into: "minecraft:bowl"
+                """);
+        loader = new ConfigLoader(key -> key.toString().equals("minecraft:rotten_fleshh")
                 ? ItemExistence.MISSING : ItemExistence.UNKNOWN);
         ConfigLoadResult r = load();
         assertTrue(anyIssue(r, ConfigIssue.Severity.ERROR, "rot_groups.yml", "rotten_scraps"));

@@ -102,7 +102,7 @@ public final class FoodComponentApplier {
                 logger.warning(item.getType() + " has no consumable component: effects of stage '" + stage.id()
                         + "' cannot be applied");
             }
-            item.resetData(DataComponentTypes.CONSUMABLE);
+            restorePrototype(item, prototype);
             return;
         }
         List<ConsumeEffect> all = new ArrayList<>(prototype.consumeEffects());
@@ -113,6 +113,19 @@ public final class FoodComponentApplier {
                 .sound(prototype.sound())
                 .hasConsumeParticles(prototype.hasConsumeParticles())
                 .effects(all));
+    }
+
+    /**
+     * Puts the prototype's {@code consumable} back. Not {@code resetData}: that returns to the base material's
+     * default, which is wrong for a Nexo item with its own {@code consumable}. For a vanilla item the value equals
+     * the default, so the game drops it from the item's patch again.
+     */
+    private static void restorePrototype(ItemStack item, Consumable prototype) {
+        if (prototype == null) {
+            item.resetData(DataComponentTypes.CONSUMABLE);
+        } else {
+            item.setData(DataComponentTypes.CONSUMABLE, prototype);
+        }
     }
 
     private List<ConsumeEffect> stageEffects(Stage stage) {

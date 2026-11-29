@@ -2,8 +2,10 @@ package ru.outlands.food;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.plugin.java.JavaPlugin;
 import ru.outlands.food.config.BukkitEffectTypeChecker;
@@ -12,9 +14,11 @@ import ru.outlands.food.config.ConfigIssue;
 import ru.outlands.food.config.ConfigLoadResult;
 import ru.outlands.food.config.ConfigLoader;
 import ru.outlands.food.config.FoodConfig;
+import ru.outlands.food.config.ItemKeyChecker;
 import ru.outlands.food.config.model.Settings;
 import ru.outlands.food.core.ItemIdentity;
 import ru.outlands.food.integration.NexoIdResolver;
+import ru.outlands.food.integration.NexoSupport;
 import ru.outlands.food.listener.ConsumeListener;
 import ru.outlands.food.listener.CookingListener;
 import ru.outlands.food.listener.CraftingListener;
@@ -27,6 +31,7 @@ import ru.outlands.food.config.model.Profile;
 import ru.outlands.food.config.model.Stage;
 import ru.outlands.food.service.CookingService;
 import ru.outlands.food.service.CraftingService;
+import ru.outlands.food.service.FirstOfItemKeyFactory;
 import ru.outlands.food.service.FoodComponentApplier;
 import ru.outlands.food.service.ItemKeyFactory;
 import ru.outlands.food.service.PlayerScanner;
@@ -40,8 +45,8 @@ import ru.outlands.food.task.ScanSchedule;
 /**
  * Entry point of Outlands-Food: real-time food spoilage.
  *
- * <p>Wiring up to stage 5: configs, the spoilage service, the tagging triggers, the periodic scan, food components
- * and eating. Rot, cooking, Nexo, the API and the command are added in later stages.
+ * <p>Wiring up to stage 8: configs, the spoilage service, the tagging triggers, the periodic scan, food components,
+ * eating, rot, cooking, crafting and Nexo. The API and the command are added in later stages.
  */
 public final class OutlandsFoodPlugin extends JavaPlugin {
 
@@ -52,13 +57,20 @@ public final class OutlandsFoodPlugin extends JavaPlugin {
     private static final boolean FOOD_LEVEL_FALLBACK = false;
 
     private SpoilService service;
+    private ItemKeyChecker keyChecker;
 
     @Override
     public void onEnable() {
+        ItemKeyChecker vanillaChecker = new BukkitItemKeyChecker();
+        NexoSupport nexo = connectNexo(vanillaChecker);
+        keyChecker = nexo == null ? vanillaChecker : nexo.checker();
         FoodConfig config = loadConfig();
-        FoodComponentApplier applier = new FoodComponentApplier(FoodComponentApplier.vanillaPrototypes(), getLogger());
-        ItemKeyFactory itemFactory = new VanillaItemKeyFactory();
-        ItemIdentity identity = new ItemIdentity(NexoIdResolver.NONE);
+        Function<ItemStack, FoodComponentApplier.Base> prototypes = nexo == null
+                ? FoodComponentApplier.vanillaPrototypes() : nexo.prototypes(FoodComponentApplier.vanillaPrototypes());
+        FoodComponentApplier applier = new FoodComponentApplier(prototypes, getLogger());
+        ItemKeyFactory itemFactory = nexo == null ? new VanillaItemKeyFactory()
+                : new FirstOfItemKeyFactory(List.of(new VanillaItemKeyFactory(), nexo.itemFactory()));
+        ItemIdentity identity = new ItemIdentity(nexo == null ? NexoIdResolver.NONE : nexo.idResolver());
         RotService rot = new RotService(itemFactory, getLogger());
         StageHooks hooks = new StageHooks() {
             @Override
@@ -84,9 +96,8 @@ public final class OutlandsFoodPlugin extends JavaPlugin {
         }
         ScanSchedule schedule = ScanSchedule.of(config.settings().scanInterval());
         getServer().getScheduler().runTaskTimer(this, new PeriodicScanTask(getServer(), scanner, schedule), 1L, 1L);
-        if (getServer().getPluginManager().getPlugin("Nexo") != null) {
-            getLogger().warning("Nexo is installed, but Nexo items are not recognised yet (Nexo stage): they are"
-                    + " treated like their base material. Do not use this build on a server with Nexo food.");
+        if (nexo != null) {
+            nexo.listen(this, this::reloadAfterNexo);
         }
         getLogger().info("Outlands-Food " + getPluginMeta().getVersion() + " enabled: "
                 + config.profiles().size() + " profiles, scan every " + schedule.intervalTicks() + " ticks");
@@ -95,6 +106,41 @@ public final class OutlandsFoodPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         getLogger().info("Outlands-Food disabled");
+    }
+
+    /**
+     * Connects to Nexo if it is enabled. The Nexo classes are only touched from {@link NexoSupport}, which is only
+     * created here, so the plugin loads and works on a server without Nexo.
+     *
+     * @return the Nexo bridge, or {@code null} without Nexo (or when its API does not match)
+     */
+    private NexoSupport connectNexo(ItemKeyChecker vanilla) {
+        if (!getServer().getPluginManager().isPluginEnabled("Nexo")) {
+            return null;
+        }
+        try {
+            NexoSupport nexo = new NexoSupport(vanilla);
+            getLogger().info("Nexo found: nexo: items are recognised");
+            return nexo;
+        } catch (LinkageError e) {
+            getLogger().severe("Nexo is enabled, but its API does not match what this plugin was built against ("
+                    + e + "). Nexo items are NOT recognised: they are treated like their base material.");
+            return null;
+        }
+    }
+
+    /**
+     * Runs on {@code NexoItemsLoadedEvent} (also after {@code /nexo reload}): the Nexo keys of the configs can be
+     * checked now, so the configs are loaded again and handed to the service. Always on the main thread.
+     */
+    private void reloadAfterNexo() {
+        if (!getServer().isPrimaryThread()) {
+            getServer().getScheduler().runTask(this, this::reloadAfterNexo);
+            return;
+        }
+        service.reconfigure(loadConfig());
+        getLogger().info("Nexo items loaded: configs checked again, " + service.config().profiles().size()
+                + " profiles");
     }
 
     /**
@@ -107,7 +153,7 @@ public final class OutlandsFoodPlugin extends JavaPlugin {
             ConfigLoader.DEFAULT_RESOURCES.forEach(resource -> saveResource(resource, false));
         }
         try {
-            ConfigLoadResult result = new ConfigLoader(new BukkitItemKeyChecker(), new BukkitEffectTypeChecker()).load(folder);
+            ConfigLoadResult result = new ConfigLoader(keyChecker, new BukkitEffectTypeChecker()).load(folder);
             for (ConfigIssue issue : result.issues()) {
                 if (issue.severity() == ConfigIssue.Severity.ERROR) {
                     getLogger().severe(issue.format());

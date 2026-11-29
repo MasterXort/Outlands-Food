@@ -3,8 +3,8 @@ package ru.outlands.food.integration;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * Finds the Nexo id of an item. The real implementation ({@code NexoItems.idFromItem}) arrives with the Nexo stage;
- * until then {@link #NONE} is used.
+ * Finds the Nexo id of an item. {@link NexoSupport} provides the real one ({@code NexoItems.idFromItem}); without
+ * Nexo {@link #NONE} is used.
  */
 @FunctionalInterface
 public interface NexoIdResolver {

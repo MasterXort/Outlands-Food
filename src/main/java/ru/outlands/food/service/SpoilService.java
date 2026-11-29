@@ -17,10 +17,12 @@ import ru.outlands.food.config.FoodConfig;
 import ru.outlands.food.config.model.LogLevel;
 import ru.outlands.food.config.model.Profile;
 import ru.outlands.food.config.model.Stage;
+import ru.outlands.food.core.Ingredient;
 import ru.outlands.food.core.ItemIdentity;
 import ru.outlands.food.core.PdcCodec;
 import ru.outlands.food.core.SpoilClock;
 import ru.outlands.food.core.SpoilData;
+import ru.outlands.food.core.SpoilMath;
 import ru.outlands.food.core.TagState;
 import ru.outlands.food.preservation.PreservationProvider;
 
@@ -127,8 +129,91 @@ public final class SpoilService {
         return result.outcome();
     }
 
-    private record Inspection(InspectOutcome outcome, Profile profile, boolean written) {
-        static final Inspection IGNORED = new Inspection(InspectOutcome.IGNORED, null, false);
+    /**
+     * An item brought up to date by {@link #examine}.
+     *
+     * @param profile   the item's profile
+     * @param spoilable curve and stage ids of the profile
+     * @param data      the mark the item has now (marked and settled)
+     * @param rotten    whether the food is 100% spoiled; it was NOT converted
+     */
+    public record Examined(Profile profile, Spoilable spoilable, SpoilData data, boolean rotten) {
+    }
+
+    /**
+     * Like {@link #inspect(ItemStack, Inventory)} but tells what the item is: its profile and mark. Used by cooking,
+     * which has to know the mark of the source. Edits the stack like inspect does; rot is never converted.
+     *
+     * @param place the inventory the item lies in; may be {@code null} for a place that is no inventory (campfire)
+     * @return empty if the item has no profile or carries a mark of a newer version
+     */
+    public Optional<Examined> examine(ItemStack item, Inventory place) {
+        Inspection result = run(item, place);
+        if (result.outcome() == InspectOutcome.IGNORED) {
+            return Optional.empty();
+        }
+        return Optional.of(new Examined(result.profile(), result.spoilable(), result.data(),
+                result.outcome() == InspectOutcome.ROTTEN));
+    }
+
+    /** Curve and stage ids of the item's profile, or empty if it has none. Nothing is read from or written to the item. */
+    public Optional<Spoilable> spoilableOf(ItemStack item) {
+        if (item == null || item.isEmpty()) {
+            return Optional.empty();
+        }
+        Loaded state = loaded;
+        return state.config().profileFor(identity.keyOf(item)).map(p -> state.entries().get(p.id()).spoilable());
+    }
+
+    /** The spoilage rate the place requires now. */
+    public double rateFor(Inventory place) {
+        return preservation.rateFor(place);
+    }
+
+    /**
+     * An item as a crafting ingredient (spec 9.2). Read-only: the stack is not marked. Without a profile it is
+     * inedible; with a profile but no usable mark it is fresh (0).
+     */
+    public Ingredient ingredientOf(ItemStack item) {
+        Optional<Spoilable> spoilable = spoilableOf(item);
+        if (spoilable.isEmpty()) {
+            return Ingredient.inedible();
+        }
+        TagState tags = PdcCodec.read(BukkitTags.readOnly(keys, item.getPersistentDataContainer()));
+        if (tags instanceof TagState.Present present) {
+            SpoilData data = present.data();
+            return Ingredient.edible(SpoilMath.progressPermille(data.anchor(), data.rate(), now(),
+                    spoilable.get().curve().lifetimeMs()));
+        }
+        return Ingredient.unmarked();
+    }
+
+    /**
+     * Writes a given mark onto an item, with the lore line and food components of its stage, through the same path as
+     * {@link #inspect}. Used for results of cooking and crafting. The item is edited in place.
+     *
+     * @param data the mark; its shown stage is ignored (it is worked out again)
+     * @return {@code false} if the item has no profile or the profile is not {@code data.profile()}: nothing was done
+     */
+    public boolean stamp(ItemStack item, SpoilData data) {
+        if (item == null || item.isEmpty()) {
+            return false;
+        }
+        Loaded state = loaded;
+        Optional<Profile> profile = state.config().profileFor(identity.keyOf(item));
+        if (profile.isEmpty() || !profile.get().id().equals(data.profile())) {
+            return false;
+        }
+        Entry entry = state.entries().get(profile.get().id());
+        InspectPlan plan = InspectPlanner.plan(entry.spoilable(), new TagState.Present(data.withShownStage(null)),
+                state.clock().now(), data.rate(), stage -> false);
+        write(item, plan, state, entry);
+        return true;
+    }
+
+    private record Inspection(InspectOutcome outcome, Profile profile, Spoilable spoilable, SpoilData data,
+                              boolean written) {
+        static final Inspection IGNORED = new Inspection(InspectOutcome.IGNORED, null, null, null, false);
     }
 
     private Inspection run(ItemStack item, Inventory place) {
@@ -154,9 +239,10 @@ public final class SpoilService {
         }
         if (plan.rotten()) {
             debug(() -> item.getType() + " [" + entry.profile().id() + "] is rotten");
-            return new Inspection(InspectOutcome.ROTTEN, entry.profile(), written);
+            return new Inspection(InspectOutcome.ROTTEN, entry.profile(), entry.spoilable(), plan.data(), written);
         }
-        return new Inspection(written ? InspectOutcome.CHANGED : InspectOutcome.UNCHANGED, entry.profile(), written);
+        return new Inspection(written ? InspectOutcome.CHANGED : InspectOutcome.UNCHANGED, entry.profile(),
+                entry.spoilable(), plan.data(), written);
     }
 
     /**

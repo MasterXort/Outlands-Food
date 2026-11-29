@@ -45,7 +45,8 @@ public final class RotService {
      *
      * @param food    the rotten stack; not modified
      * @param profile its profile
-     * @param place   the inventory it lies in; receives the part that does not fit into one rot stack
+     * @param place   the inventory it lies in; receives the part that does not fit into one rot stack. May be
+     *                {@code null} (campfire): then a stack that needs splitting is left alone
      * @return the rot stack to put in place of the food, or empty if nothing can be built (the food is left alone)
      */
     public Optional<ItemStack> convert(ItemStack food, Profile profile, Inventory place) {
@@ -57,7 +58,7 @@ public final class RotService {
         if (parts.isEmpty()) {
             return Optional.empty();
         }
-        Location where = place.getLocation();
+        Location where = place == null ? null : place.getLocation();
         if (parts.size() > 1 && (where == null || where.getWorld() == null)) {
             logger.warning("Cannot place the overflow of " + food.getAmount() + " rot items: the inventory has no"
                     + " location. The food was left as it is.");

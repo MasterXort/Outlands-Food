@@ -16,6 +16,8 @@ import ru.outlands.food.config.model.Settings;
 import ru.outlands.food.core.ItemIdentity;
 import ru.outlands.food.integration.NexoIdResolver;
 import ru.outlands.food.listener.ConsumeListener;
+import ru.outlands.food.listener.CookingListener;
+import ru.outlands.food.listener.CraftingListener;
 import ru.outlands.food.listener.FoodLevelFallbackListener;
 import ru.outlands.food.listener.RotInteractionListener;
 import ru.outlands.food.listener.TaggingListener;
@@ -23,6 +25,8 @@ import ru.outlands.food.preservation.ConstantPreservationProvider;
 import org.bukkit.inventory.ItemStack;
 import ru.outlands.food.config.model.Profile;
 import ru.outlands.food.config.model.Stage;
+import ru.outlands.food.service.CookingService;
+import ru.outlands.food.service.CraftingService;
 import ru.outlands.food.service.FoodComponentApplier;
 import ru.outlands.food.service.ItemKeyFactory;
 import ru.outlands.food.service.PlayerScanner;
@@ -73,6 +77,8 @@ public final class OutlandsFoodPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new TaggingListener(this, service, scanner), this);
         getServer().getPluginManager().registerEvents(new ConsumeListener(service), this);
         getServer().getPluginManager().registerEvents(new RotInteractionListener(service, identity, itemFactory), this);
+        getServer().getPluginManager().registerEvents(new CookingListener(new CookingService(service, rot)), this);
+        getServer().getPluginManager().registerEvents(new CraftingListener(new CraftingService(service)), this);
         if (FOOD_LEVEL_FALLBACK) {
             getServer().getPluginManager().registerEvents(new FoodLevelFallbackListener(this, service, applier), this);
         }

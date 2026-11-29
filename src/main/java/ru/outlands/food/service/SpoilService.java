@@ -209,6 +209,14 @@ public final class SpoilService {
         return tags instanceof TagState.Unsupported ? OptionalInt.empty() : OptionalInt.of(0);
     }
 
+    /**
+     * The mark of an item as it is stored, for {@code /outlands-food info}. Read-only: nothing is marked, settled or
+     * rewritten. The item is not checked against the profiles; use {@link #spoilableOf} for that.
+     */
+    public TagState tagStateOf(ItemStack item) {
+        return PdcCodec.read(BukkitTags.readOnly(keys, item.getPersistentDataContainer()));
+    }
+
     /** The plugin's PDC keys (for {@link StripService}). */
     TagKeys tagKeys() {
         return keys;

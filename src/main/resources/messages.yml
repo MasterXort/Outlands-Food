@@ -1,0 +1,47 @@
+# Outlands-Food messages. Keys are English, texts are Russian, format is MiniMessage:
+# https://docs.advntr.dev/minimessage/format.html
+# Words in <angle brackets> that are not colors (<profile>, <percent>, ...) are filled in by the plugin:
+# keep their names, but you may move or drop them. A text is one line or a list of lines.
+# A key missing from this file falls back to the text shipped in the jar (the plugin logs which ones).
+
+reload:
+  success: "<green>Конфиги перечитаны. Профилей: <white><profiles></white>, предупреждений: <white><warnings></white>."
+  with_errors: "<yellow>Конфиги перечитаны с ошибками. Профилей: <white><profiles></white>, ошибок: <red><errors></red>. Подробности в консоли."
+
+info:
+  marked:
+    - "<gold>Outlands-Food: предмет в руке"
+    - "<gray>Профиль: <white><profile>"
+    - "<gray>Стадия: <stage>"
+    - "<gray>Порча: <white><percent>"
+    - "<gray>rate: <white><rate>"
+    - "<gray>anchor: <white><anchor>"
+  unmarked:
+    - "<gold>Outlands-Food: предмет в руке"
+    - "<gray>Профиль: <white><profile>"
+    - "<gray>Стадия: <stage>"
+    - "<gray>Метки нет: еда считается свежей, метка появится при первом осмотре."
+  corrupt:
+    - "<gold>Outlands-Food: предмет в руке"
+    - "<gray>Профиль: <white><profile>"
+    - "<gray>Стадия: <stage>"
+    - "<yellow>Метка повреждена: при первом осмотре еда получит новую (свежую) метку."
+  unreadable:
+    - "<gold>Outlands-Food: предмет в руке"
+    - "<gray>Профиль: <white><profile>"
+    - "<yellow>Метка записана более новой версии плагина (data_version <version>), прочитать её нельзя."
+  rotten_stage: "<red>гниль"
+
+set:
+  done: "<green>Порча выставлена: <white><percent></white>, стадия: <stage><green>. <gray>Запрошено: <requested>, возраст округляется по партии вниз."
+  done_rotten: "<green>Порча выставлена: <white>100%</white>. <gray>Запрошено: <requested>. Стак превратится в гниль при ближайшем осмотре."
+
+strip:
+  done: "<green>Данные плагина сняты с предмета в руке. <gray>Еда в инвентаре пометится заново при следующем осмотре: кладите предмет в шаблон сразу."
+  nothing: "<yellow>На предмете в руке нет данных Outlands-Food."
+
+errors:
+  no_permission: "<red>Нет прав на эту команду."
+  player_only: "<red>Команда действует на предмет в руке, её может выполнить только игрок."
+  not_food: "<red>В руке не еда, которая портится: у предмета нет профиля порчи."
+  bad_argument: "<red>Неверная стадия или процент: <white><input></white>. <gray>Стадии профиля: <white><stages></white>. Процент: от 0 до 100, например 8.3%."

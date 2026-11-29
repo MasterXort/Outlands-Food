@@ -6,7 +6,7 @@ import ru.outlands.food.core.SpoilMath;
 import ru.outlands.food.core.StageBounds;
 
 /** Finds the public {@link StageInfo} of a progress value, without Bukkit. */
-final class StageLookup {
+public final class StageLookup {
 
     private StageLookup() {
     }
@@ -18,7 +18,7 @@ final class StageLookup {
      * @param progress  progress in permille
      * @return the stage, empty from 1000 on (rot has no stage)
      */
-    static Optional<StageInfo> at(Spoilable spoilable, int progress) {
+    public static Optional<StageInfo> at(Spoilable spoilable, int progress) {
         StageBounds bounds = spoilable.curve().stages();
         int index = SpoilMath.stageIndex(bounds, progress);
         if (index == SpoilMath.NO_STAGE) {

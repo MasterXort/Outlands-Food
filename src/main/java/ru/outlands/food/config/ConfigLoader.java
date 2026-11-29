@@ -35,6 +35,7 @@ public final class ConfigLoader {
             "config.yml",
             "stages.yml",
             "rot_groups.yml",
+            "messages.yml",
             "profiles/meat.yml",
             "profiles/fish.yml",
             "profiles/produce.yml",

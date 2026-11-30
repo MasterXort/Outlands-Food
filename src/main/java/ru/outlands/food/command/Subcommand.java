@@ -14,9 +14,7 @@ public enum Subcommand {
     /** Shows the spoilage data of the held item. */
     INFO("info"),
     /** Sets the spoilage of the held item. */
-    SET("set"),
-    /** Removes everything the plugin added to the held item. */
-    STRIP("strip");
+    SET("set");
 
     private final String literal;
 

@@ -24,11 +24,6 @@ public final class MessageKeys {
     /** {@code set} wrote a fully spoiled mark. Placeholders: requested. */
     public static final String SET_DONE_ROTTEN = "set.done_rotten";
 
-    /** {@code strip} removed something. */
-    public static final String STRIP_DONE = "strip.done";
-    /** {@code strip} found nothing of ours. */
-    public static final String STRIP_NOTHING = "strip.nothing";
-
     /** A shop refused food because of its stage. Placeholders: stage. */
     public static final String SHOPKEEPERS_REFUSED = "shopkeepers.refused";
 

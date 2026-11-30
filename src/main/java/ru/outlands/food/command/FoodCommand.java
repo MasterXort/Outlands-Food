@@ -15,7 +15,6 @@ import org.bukkit.entity.Player;
 import ru.outlands.food.api.OutlandsFoodApi;
 import ru.outlands.food.service.SpoilService;
 import ru.outlands.food.service.Spoilable;
-import ru.outlands.food.service.StripService;
 
 /**
  * The Brigadier tree of {@code /outlands-food} (spec 14): the root, no aliases, and the four subcommands
@@ -44,14 +43,13 @@ public final class FoodCommand {
      *
      * @param service  the spoilage service ({@code info} reads marks through it)
      * @param api      the public API ({@code set} goes through it)
-     * @param stripper does {@code strip}
      * @param messages the current texts; asked on every use, because reload replaces them
      * @param reloader reloads everything and reports the outcome
      */
     public static LiteralCommandNode<CommandSourceStack> create(SpoilService service, OutlandsFoodApi api,
-                                                                StripService stripper, Supplier<Messages> messages,
+                                                                Supplier<Messages> messages,
                                                                 Supplier<ReloadReport> reloader) {
-        CommandActions actions = new CommandActions(service, api, stripper, messages, reloader);
+        CommandActions actions = new CommandActions(service, api, messages, reloader);
         return new FoodCommand(actions, service, messages).node();
     }
 
@@ -68,7 +66,6 @@ public final class FoodCommand {
                         })
                         .executes(ctx -> runForPlayer(ctx, Subcommand.SET,
                                 player -> actions.set(player, StringArgumentType.getString(ctx, VALUE))))))
-                .then(literal(Subcommand.STRIP).executes(ctx -> runForPlayer(ctx, Subcommand.STRIP, actions::strip)))
                 .build();
     }
 

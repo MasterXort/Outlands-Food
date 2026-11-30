@@ -12,7 +12,6 @@ import ru.outlands.food.config.PercentParser;
 import ru.outlands.food.config.model.Profile;
 import ru.outlands.food.service.SpoilService;
 import ru.outlands.food.service.Spoilable;
-import ru.outlands.food.service.StripService;
 
 /**
  * What the four subcommands do. Thin Bukkit code: it reads the held item, calls the decision classes of this package
@@ -25,7 +24,6 @@ final class CommandActions {
 
     private final SpoilService service;
     private final OutlandsFoodApi api;
-    private final StripService stripper;
     private final Supplier<Messages> messages;
     private final Supplier<ReloadReport> reloader;
 
@@ -35,11 +33,10 @@ final class CommandActions {
      * @param messages the current texts; asked on every use, because reload replaces them
      * @param reloader reloads everything and reports the outcome
      */
-    CommandActions(SpoilService service, OutlandsFoodApi api, StripService stripper, Supplier<Messages> messages,
+    CommandActions(SpoilService service, OutlandsFoodApi api, Supplier<Messages> messages,
                    Supplier<ReloadReport> reloader) {
         this.service = service;
         this.api = api;
-        this.stripper = stripper;
         this.messages = messages;
         this.reloader = reloader;
     }
@@ -87,16 +84,6 @@ final class CommandActions {
             return;
         }
         reportSet(player, hand, spoilable.get(), argument.strip());
-    }
-
-    /** {@code strip}: takes everything of ours off the held item. */
-    void strip(Player player) {
-        ItemStack hand = player.getInventory().getItemInMainHand();
-        boolean done = stripper.strip(hand);
-        if (done) {
-            player.getInventory().setItemInMainHand(hand);
-        }
-        messages.get().send(player, done ? MessageKeys.STRIP_DONE : MessageKeys.STRIP_NOTHING);
     }
 
     /** Tells the real result of {@code set}: the batch rounding makes it differ from the request. */

@@ -15,6 +15,3 @@ permissions:
   outlands-food.set:
     description: Set spoilage of the held item
     default: op
-  outlands-food.strip:
-    description: Remove Outlands-Food data from the held item
-    default: op

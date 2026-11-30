@@ -36,10 +36,6 @@ set:
   done: "<green>Порча выставлена: <white><percent></white>, стадия: <stage><green>. <gray>Запрошено: <requested>, возраст округляется по партии вниз."
   done_rotten: "<green>Порча выставлена: <white>100%</white>. <gray>Запрошено: <requested>. Стак превратится в гниль при ближайшем осмотре."
 
-strip:
-  done: "<green>Данные плагина сняты с предмета в руке. <gray>Еда в инвентаре пометится заново при следующем осмотре. Шаблоны Shopkeepers плагин очищает сам."
-  nothing: "<yellow>На предмете в руке нет данных Outlands-Food."
-
 shopkeepers:
   refused: "<red>Магазин не принимает эту еду: она слишком испортилась (<white><stage></white>)."
 

@@ -20,19 +20,17 @@ import ru.outlands.food.service.SpoilService.Examined;
  * The implementation behind {@link OutlandsFoodApi}. It is registered with Bukkit's services manager; other plugins
  * see only the interface, so nothing in this class or its neighbours is part of the public API.
  *
- * <p>Thin glue over {@link SpoilService}, {@link CookPlanner}, {@link CraftPlanner} and {@link StripService}: every
+ * <p>Thin glue over {@link SpoilService}, {@link CookPlanner}, {@link CraftPlanner}: every
  * decision is made in those. The rate of every mark written here is {@code rateFor(null)}, the rate of no particular
  * place.
  */
 public final class OutlandsFoodApiImpl implements OutlandsFoodApi {
 
     private final SpoilService service;
-    private final StripService stripper;
 
     /** Creates the API over the plugin's services. */
-    public OutlandsFoodApiImpl(SpoilService service, StripService stripper) {
+    public OutlandsFoodApiImpl(SpoilService service) {
         this.service = service;
-        this.stripper = stripper;
     }
 
     @Override
@@ -108,11 +106,6 @@ public final class OutlandsFoodApiImpl implements OutlandsFoodApi {
         Optional<SpoilData> planned = CraftPlanner.planWithRollback(ingredientsOf(ingredients),
                 target.get().profileId(), target.get().curve(), service.now(), service.rateFor(null));
         return planned.isPresent() && service.stamp(result, planned.get());
-    }
-
-    @Override
-    public boolean strip(ItemStack item) {
-        return stripper.strip(item);
     }
 
     private List<Ingredient> ingredientsOf(List<ItemStack> stacks) {

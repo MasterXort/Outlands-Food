@@ -14,19 +14,18 @@ class SubcommandTest {
 
     @Test
     void literalsAreInTheOrderOfTheSpec() {
-        assertEquals(List.of("reload", "info", "set", "strip"),
+        assertEquals(List.of("reload", "info", "set"),
                 java.util.Arrays.stream(Subcommand.values()).map(Subcommand::literal).toList());
     }
 
     @Test
     void permissionIsThePluginNamespacePlusTheLiteral() {
         assertEquals("outlands-food.reload", Subcommand.RELOAD.permission());
-        assertEquals("outlands-food.strip", Subcommand.STRIP.permission());
     }
 
     @Test
     void anOpSeesEverySubcommand() {
-        assertEquals(List.of(Subcommand.RELOAD, Subcommand.INFO, Subcommand.SET, Subcommand.STRIP),
+        assertEquals(List.of(Subcommand.RELOAD, Subcommand.INFO, Subcommand.SET),
                 Subcommand.visibleTo(permission -> true));
     }
 

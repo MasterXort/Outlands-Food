@@ -147,17 +147,4 @@ public interface OutlandsFoodApi {
      *         perishable or the average is already 1000 or more
      */
     boolean averageWithRollback(List<ItemStack> ingredients, ItemStack result);
-
-    /**
-     * Removes everything this plugin added to the item: its mark, its stage line in the lore, and the food
-     * components of the stage (they go back to the item's prototype: the vanilla default, or the Nexo item's own).
-     * The lore the item has by itself is kept. Meant for "clean" templates, for example shop items.
-     *
-     * <p>The plugin marks perishable food again at the next inspection, so strip a stack that does not lie in a
-     * watched inventory (a template that lives in a shop editor or a config).
-     *
-     * @param item the stack, edited in place
-     * @return {@code true} if something was removed; {@code false} if the item carried nothing of ours
-     */
-    boolean strip(ItemStack item);
 }

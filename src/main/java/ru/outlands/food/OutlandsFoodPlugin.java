@@ -109,12 +109,12 @@ public final class OutlandsFoodPlugin extends JavaPlugin {
         service = new SpoilService(this, config, identity,
                 new ConstantPreservationProvider(), hooks, getLogger());
         StripService stripper = new StripService(service, applier);
-        OutlandsFoodApi api = new OutlandsFoodApiImpl(service, stripper);
+        OutlandsFoodApi api = new OutlandsFoodApiImpl(service);
         getServer().getServicesManager().register(OutlandsFoodApi.class, api, this, ServicePriority.Normal);
         messages = loadMessages();
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> event.registrar().register(
-                FoodCommand.create(service, api, stripper, () -> messages, this::reloadAll),
-                "Outlands-Food: reload, info, set, strip"));
+                FoodCommand.create(service, api, () -> messages, this::reloadAll),
+                "Outlands-Food: reload, info, set"));
         scanner = new PlayerScanner(service);
         getServer().getPluginManager().registerEvents(new TaggingListener(this, service, scanner), this);
         getServer().getPluginManager().registerEvents(new ConsumeListener(service), this);
@@ -153,7 +153,7 @@ public final class OutlandsFoodPlugin extends JavaPlugin {
             getLogger().info("Shopkeepers found: trade templates are kept free of freshness marks");
         } catch (LinkageError e) {
             getLogger().severe("Shopkeepers is enabled, but its API does not match what this plugin was built against ("
-                    + e + "). Trade templates are NOT cleaned: strip them by hand with /outlands-food strip.");
+                    + e + "). Trade templates are NOT cleaned: Shopkeepers shops may refuse food of another batch.");
         }
     }
 

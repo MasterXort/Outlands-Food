@@ -47,7 +47,7 @@ class PluginDescriptorTest {
 
     @Test
     void declaresOpOnlyPermissionForEveryCommand() {
-        for (String command : java.util.List.of("reload", "info", "set", "strip")) {
+        for (String command : java.util.List.of("reload", "info", "set")) {
             String path = "permissions.outlands-food." + command + ".default";
             assertEquals("op", descriptor.getString(path), path);
         }

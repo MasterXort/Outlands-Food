@@ -28,6 +28,10 @@ dependencies {
         isTransitive = false
     }
 
+    // Shopkeepers API of our fork (the same jar the server runs). Not published to a repository: built in
+    // ../Outlands-Shopkeepers (./gradlew build), compileOnly because the plugin must also load without Shopkeepers.
+    compileOnly(files("../Outlands-Shopkeepers/modules/api/build/libs/ShopkeepersAPI-2.28.1.jar"))
+
     testImplementation("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

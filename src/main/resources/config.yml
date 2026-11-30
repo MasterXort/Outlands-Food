@@ -6,3 +6,8 @@ settings:
 debug:
   time_scale: 1.0       # TEST SERVERS ONLY: speeds up spoilage. Warns on startup if not 1.0
   log_level: info       # info | debug
+
+shopkeepers:
+  # Stage ids (from stages.yml) whose food a Shopkeepers shop does NOT take in a trade, so that spoiled food is not
+  # bought at the price of fresh. Ids no preset has are reported as a warning. [] = shops take food of any stage.
+  refuse_stages: [spoiled]

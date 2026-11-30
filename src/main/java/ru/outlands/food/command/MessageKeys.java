@@ -29,6 +29,9 @@ public final class MessageKeys {
     /** {@code strip} found nothing of ours. */
     public static final String STRIP_NOTHING = "strip.nothing";
 
+    /** A shop refused food because of its stage. Placeholders: stage. */
+    public static final String SHOPKEEPERS_REFUSED = "shopkeepers.refused";
+
     /** The sender lacks the permission. */
     public static final String ERROR_NO_PERMISSION = "errors.no_permission";
     /** The command needs a player. */

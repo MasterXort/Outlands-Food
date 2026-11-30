@@ -1,6 +1,8 @@
 package ru.outlands.food.config;
 
 import java.time.Duration;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -17,7 +19,7 @@ import ru.outlands.food.config.model.Settings;
 final class SettingsReader {
 
     static final String FILE = "config.yml";
-    private static final Set<String> SECTIONS = Set.of("settings", "debug");
+    private static final Set<String> SECTIONS = Set.of("settings", "debug", "shopkeepers");
 
     private SettingsReader() {
     }
@@ -36,6 +38,7 @@ final class SettingsReader {
         }
         Fields settings = section(cfg, "settings", issues);
         Fields debug = section(cfg, "debug", issues);
+        Fields shopkeepers = section(cfg, "shopkeepers", issues);
 
         Duration batch = value(issues, defaults.batch(),
                 () -> settings.optional("batch", DurationParser::parse));
@@ -46,15 +49,29 @@ final class SettingsReader {
                         .map(v -> debug.wrap("time_scale", () -> Settings.requireTimeScale(v))));
         LogLevel logLevel = value(issues, defaults.logLevel(),
                 () -> debug.optional("log_level", LogLevel::parse));
+        Set<String> refuseStages = value(issues, defaults.refuseStages(),
+                () -> shopkeepers.optionalList("refuse_stages").map(SettingsReader::stageIds));
         settings.warnUnknownKeys();
         debug.warnUnknownKeys();
+        shopkeepers.warnUnknownKeys();
 
         if (timeScale != 1.0) {
             issues.warning(FILE, null, "debug.time_scale is " + timeScale
                     + ": spoilage is sped up. Use on TEST servers only; on a live server it shifts the spoilage of"
                     + " every item");
         }
-        return new Settings(batch, scanInterval, timeScale, logLevel);
+        return new Settings(batch, scanInterval, timeScale, logLevel, refuseStages);
+    }
+
+    private static Set<String> stageIds(List<?> list) {
+        Set<String> ids = new LinkedHashSet<>();
+        for (Object item : list) {
+            if (!(item instanceof String id) || id.isBlank()) {
+                throw new ConfigException("shopkeepers.refuse_stages must be a list of stage ids, got '" + item + "'");
+            }
+            ids.add(id.trim());
+        }
+        return ids;
     }
 
     private static Fields section(YamlConfiguration cfg, String name, Issues issues) {

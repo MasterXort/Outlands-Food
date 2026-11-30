@@ -84,6 +84,8 @@ public final class ConfigLoader {
                 YamlFiles.read(pluginFolder, RotGroupReader.FILE, ConfigIssue.Severity.ERROR, issues), checker,
                 issues);
 
+        warnUnknownRefusedStages(settings, presets, issues);
+
         ProfileReader reader = new ProfileReader(presets, rotGroups, checker, settings.batch());
         Map<String, Profile> profiles = new LinkedHashMap<>();
         Map<ItemKey, Profile> byItem = new LinkedHashMap<>();
@@ -92,6 +94,20 @@ public final class ConfigLoader {
             readProfileFile(pluginFolder, file, reader, issues, profiles, byItem, profileFiles);
         }
         return new ConfigLoadResult(new FoodConfig(settings, presets, rotGroups, profiles, byItem), issues.all());
+    }
+
+    private static void warnUnknownRefusedStages(Settings settings, Map<String, StagePreset> presets, Issues issues) {
+        if (settings.refuseStages().equals(Settings.DEFAULT_REFUSE_STAGES)) {
+            return; // the default: a preset set without 'spoiled' stays quiet
+        }
+        for (String id : settings.refuseStages()) {
+            boolean known = presets.values().stream()
+                    .anyMatch(preset -> preset.stages().stream().anyMatch(stage -> stage.id().equals(id)));
+            if (!known) {
+                issues.warning(SettingsReader.FILE, null, "shopkeepers.refuse_stages: no preset in stages.yml has a stage '"
+                        + id + "', it refuses nothing");
+            }
+        }
     }
 
     private void readProfileFile(Path folder, String file, ProfileReader reader, Issues issues,

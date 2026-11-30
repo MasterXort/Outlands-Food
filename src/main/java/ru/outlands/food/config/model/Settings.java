@@ -1,6 +1,7 @@
 package ru.outlands.food.config.model;
 
 import java.time.Duration;
+import java.util.Set;
 import ru.outlands.food.config.ConfigException;
 
 /**
@@ -10,8 +11,20 @@ import ru.outlands.food.config.ConfigException;
  * @param scanInterval how often online players' inventories are re-checked
  * @param timeScale    debug time multiplier, 1.0 on a live server
  * @param logLevel     log verbosity
+ * @param refuseStages ids of the stages whose food a shop does not take in a trade
+ *                     ({@code shopkeepers.refuse_stages}); empty = shops take food of any stage
  */
-public record Settings(Duration batch, Duration scanInterval, double timeScale, LogLevel logLevel) {
+public record Settings(Duration batch, Duration scanInterval, double timeScale, LogLevel logLevel,
+                       Set<String> refuseStages) {
+
+    /** Stages a shop refuses unless configured otherwise. */
+    public static final Set<String> DEFAULT_REFUSE_STAGES = Set.of("spoiled");
+
+    /** Settings with the default refused stages. */
+    public Settings(Duration batch, Duration scanInterval, double timeScale, LogLevel logLevel) {
+        this(batch, scanInterval, timeScale, logLevel, DEFAULT_REFUSE_STAGES);
+    }
+
 
     /** Validates the fields. */
     public Settings {
@@ -21,6 +34,7 @@ public record Settings(Duration batch, Duration scanInterval, double timeScale, 
         if (logLevel == null) {
             throw new ConfigException("debug.log_level is missing");
         }
+        refuseStages = Set.copyOf(refuseStages);
     }
 
     /**

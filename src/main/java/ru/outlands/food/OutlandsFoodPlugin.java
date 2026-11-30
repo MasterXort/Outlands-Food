@@ -128,7 +128,7 @@ public final class OutlandsFoodPlugin extends JavaPlugin {
         if (nexo != null) {
             nexo.listen(this, this::reloadAfterNexo);
         }
-        connectShopkeepers(stripper);
+        connectShopkeepers(stripper, api);
         getLogger().info("Outlands-Food " + getPluginMeta().getVersion() + " enabled: "
                 + config.profiles().size() + " profiles, scan every " + schedule.intervalTicks() + " ticks");
     }
@@ -143,12 +143,13 @@ public final class OutlandsFoodPlugin extends JavaPlugin {
      * Keeps Shopkeepers' trade templates clean if Shopkeepers is enabled. The Shopkeepers classes are only touched from
      * {@link ShopkeepersSupport}, so the plugin loads and works on a server without Shopkeepers.
      */
-    private void connectShopkeepers(StripService stripper) {
+    private void connectShopkeepers(StripService stripper, OutlandsFoodApi api) {
         if (!getServer().getPluginManager().isPluginEnabled("Shopkeepers")) {
             return;
         }
         try {
-            new ShopkeepersSupport(this, stripper).start();
+            new ShopkeepersSupport(this, stripper, api, () -> service.config().settings().refuseStages(),
+                    () -> messages).start();
             getLogger().info("Shopkeepers found: trade templates are kept free of freshness marks");
         } catch (LinkageError e) {
             getLogger().severe("Shopkeepers is enabled, but its API does not match what this plugin was built against ("

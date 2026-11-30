@@ -185,6 +185,58 @@ class ConfigLoaderTest {
         assertEquals(0, r.errorCount());
     }
 
+    // ---- shopkeepers.refuse_stages ----
+
+    @Test
+    void refusedTradeStagesDefaultToSpoiledOnly() {
+        assertEquals(java.util.Set.of("spoiled"), load().config().settings().refuseStages());
+    }
+
+    @Test
+    void readsRefusedTradeStages() throws IOException {
+        write("config.yml", """
+                shopkeepers:
+                  refuse_stages: [spoiled, old]
+                """);
+        ConfigLoadResult r = load();
+        assertEquals(java.util.Set.of("spoiled", "old"), r.config().settings().refuseStages());
+        assertEquals(0, r.errorCount());
+    }
+
+    @Test
+    void emptyRefusedTradeStagesListAllowsEverything() throws IOException {
+        write("config.yml", """
+                shopkeepers:
+                  refuse_stages: []
+                """);
+        ConfigLoadResult r = load();
+        assertTrue(r.config().settings().refuseStages().isEmpty());
+        assertEquals(0, r.errorCount());
+    }
+
+    @Test
+    void refusedStageThatNoPresetHasWarns() throws IOException {
+        write("config.yml", """
+                shopkeepers:
+                  refuse_stages: [old, rotten]
+                """);
+        ConfigLoadResult r = load();
+        assertEquals(java.util.Set.of("old", "rotten"), r.config().settings().refuseStages());
+        assertTrue(anyIssue(r, ConfigIssue.Severity.WARNING, "config.yml", null));
+        assertEquals(0, r.errorCount());
+    }
+
+    @Test
+    void badRefusedTradeStagesIsAnErrorAndFallsBackToDefault() throws IOException {
+        write("config.yml", """
+                shopkeepers:
+                  refuse_stages: spoiled
+                """);
+        ConfigLoadResult r = load();
+        assertTrue(anyIssue(r, ConfigIssue.Severity.ERROR, "config.yml", null));
+        assertEquals(java.util.Set.of("spoiled"), r.config().settings().refuseStages());
+    }
+
     @Test
     void missingConfigYmlFallsBackToDefaultsWithWarning() throws IOException {
         Files.delete(dir.resolve("config.yml"));

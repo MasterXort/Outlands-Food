@@ -12,9 +12,9 @@ import ru.outlands.food.config.model.Stage;
 
 class DisplayRendererTest {
 
-    private static final Stage FRESH = stage("fresh", 83, "<!italic><green>Свежее");
-    private static final Stage STALE = stage("stale", 750, "<!italic><yellow>Полежавшее");
-    private static final Stage OLD = stage("old", 1000, "<!italic><gold>Старое");
+    private static final Stage FRESH = stage("fresh", 83, "<!italic><green>Fresh");
+    private static final Stage STALE = stage("stale", 750, "<!italic><yellow>Stale");
+    private static final Stage OLD = stage("old", 1000, "<!italic><gold>Old");
 
     private final DisplayRenderer renderer = new DisplayRenderer(List.of(FRESH, STALE, OLD));
 
@@ -32,42 +32,42 @@ class DisplayRendererTest {
 
     @Test
     void lineIsTheRenderedMiniMessageText() {
-        assertEquals("Свежее", plain(List.of(renderer.line(FRESH))).get(0));
+        assertEquals("Fresh", plain(List.of(renderer.line(FRESH))).get(0));
     }
 
     @Test
     void emptyLoreGetsOnlyOurLine() {
-        assertEquals(List.of("Свежее"), plain(renderer.apply(List.of(), FRESH)));
+        assertEquals(List.of("Fresh"), plain(renderer.apply(List.of(), FRESH)));
     }
 
     @Test
     void foreignLoreIsKeptAndOurLineGoesLast() {
         List<Component> lore = List.of(text("Rye bread"), text("Baked fresh"));
-        assertEquals(List.of("Rye bread", "Baked fresh", "Свежее"), plain(renderer.apply(lore, FRESH)));
+        assertEquals(List.of("Rye bread", "Baked fresh", "Fresh"), plain(renderer.apply(lore, FRESH)));
     }
 
     @Test
     void lineOfAnotherStageIsReplaced() {
-        List<Component> lore = List.of(text("Rye bread"), text("Свежее"));
-        assertEquals(List.of("Rye bread", "Полежавшее"), plain(renderer.apply(lore, STALE)));
+        List<Component> lore = List.of(text("Rye bread"), text("Fresh"));
+        assertEquals(List.of("Rye bread", "Stale"), plain(renderer.apply(lore, STALE)));
     }
 
     @Test
     void everyStageLineOfTheSameItemIsRemoved() {
-        List<Component> lore = List.of(text("Свежее"), text("Rye bread"), text("Старое"), text("Свежее"));
-        assertEquals(List.of("Rye bread", "Старое"), plain(renderer.apply(lore, OLD)));
+        List<Component> lore = List.of(text("Fresh"), text("Rye bread"), text("Old"), text("Fresh"));
+        assertEquals(List.of("Rye bread", "Old"), plain(renderer.apply(lore, OLD)));
     }
 
     @Test
     void ourLineIsMovedBehindLoreAddedByAnotherPlugin() {
-        List<Component> lore = List.of(text("Свежее"), text("Added later"));
-        assertEquals(List.of("Added later", "Свежее"), plain(renderer.apply(lore, FRESH)));
+        List<Component> lore = List.of(text("Fresh"), text("Added later"));
+        assertEquals(List.of("Added later", "Fresh"), plain(renderer.apply(lore, FRESH)));
     }
 
     @Test
     void blankForeignLinesAreNotTouched() {
         List<Component> lore = List.of(text(""), text("Rye bread"), text(" "));
-        assertEquals(List.of("", "Rye bread", " ", "Свежее"), plain(renderer.apply(lore, FRESH)));
+        assertEquals(List.of("", "Rye bread", " ", "Fresh"), plain(renderer.apply(lore, FRESH)));
     }
 
     @Test
@@ -80,7 +80,7 @@ class DisplayRendererTest {
 
     @Test
     void loreWithOneCurrentLastLineIsCurrent() {
-        assertTrue(renderer.isCurrent(List.of(text("Rye bread"), text("Свежее")), FRESH));
+        assertTrue(renderer.isCurrent(List.of(text("Rye bread"), text("Fresh")), FRESH));
     }
 
     @Test
@@ -90,17 +90,17 @@ class DisplayRendererTest {
 
     @Test
     void lineOfAnotherStageIsNotCurrent() {
-        assertFalse(renderer.isCurrent(List.of(text("Rye bread"), text("Полежавшее")), FRESH));
+        assertFalse(renderer.isCurrent(List.of(text("Rye bread"), text("Stale")), FRESH));
     }
 
     @Test
     void lineNotAtTheEndIsNotCurrent() {
-        assertFalse(renderer.isCurrent(List.of(text("Свежее"), text("Added later")), FRESH));
+        assertFalse(renderer.isCurrent(List.of(text("Fresh"), text("Added later")), FRESH));
     }
 
     @Test
     void withoutOursDropsEveryLineOfAnyStageAndKeepsTheRest() {
-        List<Component> lore = List.of(text("Rye bread"), text("Свежее"), text(""), text("Старое"), text("Baked"));
+        List<Component> lore = List.of(text("Rye bread"), text("Fresh"), text(""), text("Old"), text("Baked"));
         assertEquals(List.of("Rye bread", "", "Baked"), plain(renderer.withoutOurs(lore)));
     }
 
@@ -112,13 +112,13 @@ class DisplayRendererTest {
 
     @Test
     void hasOursSeesALineOfAnyStage() {
-        assertTrue(renderer.hasOurs(List.of(text("Rye bread"), text("Старое"))));
+        assertTrue(renderer.hasOurs(List.of(text("Rye bread"), text("Old"))));
         assertFalse(renderer.hasOurs(List.of(text("Rye bread"), text(""))));
         assertFalse(renderer.hasOurs(List.of()));
     }
 
     @Test
     void duplicatedLineIsNotCurrent() {
-        assertFalse(renderer.isCurrent(List.of(text("Свежее"), text("Rye bread"), text("Свежее")), FRESH));
+        assertFalse(renderer.isCurrent(List.of(text("Fresh"), text("Rye bread"), text("Fresh")), FRESH));
     }
 }

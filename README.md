@@ -1,71 +1,70 @@
 # Outlands-Food
 
-Плагин порчи еды для сервера **Outlands** (Minecraft 1.21.11, Paper/Purpur, Java 21).
-Еда портится по **реальному времени**: в инвентаре, в сундуках, пока игрок офлайн и пока сервер выключен.
+Food spoilage plugin for Minecraft servers (Paper / Purpur 1.21.11, Java 21).
+Food spoils in **real time**: in inventories, in chests, while the player is offline and while the server is down.
 
 | | |
 |---|---|
-| Версия | 0.1.0 |
-| Платформа | Paper API 1.21.11 (работает и на Purpur), только Paper API, без NMS |
+| Version | 0.1.0 |
+| Platform | Paper API 1.21.11 (works on Purpur too), Paper API only, no NMS |
 | Java | 21 |
 | Soft-depend | `Nexo`, `Shopkeepers` |
-| Команда | `/outlands-food`, без алиасов |
-| Статус | этапы 1–11 из ТЗ готовы, 374 unit-теста зелёные. **На живом сервере плагин ещё не запускался**: список проверок первого запуска в разделе [8](#8-чек-лист-первого-запуска) |
+| Command | `/outlands-food`, no aliases |
 
-Разделы 1–8 для администратора сервера (по-русски). Раздел [For developers](#for-developers) для тех, кто придёт через GitHub (по-английски).
+Sections 1-7 are for server administrators, [For developers](#for-developers) is for contributors.
 
 ---
 
-## 1. Что делает плагин
+## 1. What the plugin does
 
-Каждая еда из профиля проходит стадии порчи. Стадия считается лениво, по одной формуле, без тиков на каждый предмет:
+Every food listed in a profile goes through spoilage stages. The stage is computed lazily from one formula, with no per-item ticking:
 
 ```
-age      = rate × (now − anchor)        // rate сейчас всегда 1.0
+age      = rate × (now − anchor)        // rate is always 1.0 for now
 progress = age / lifetime               // 0 … 100%
-стадия   = первая, у которой progress < until
-progress ≥ 100%  →  предмет гнилья
+stage    = the first one whose progress < until
+progress ≥ 100%  →  the stack turns into a rot item
 ```
 
-Стадии по умолчанию (`stages.yml`, пресет `default`):
+Default stages (`stages.yml`, preset `default`):
 
-| id | В lore | Конец стадии | Сытость | Насыщение | Эффект при поедании |
+| id | Lore line | Stage ends at | Hunger bar | Saturation | Effect when eaten |
 |---|---|---|---|---|---|
-| `fresh` | Свежее | 8.3% срока | 100% | 100% | нет |
-| `stale` | Полежавшее | 75% | 100% | 100% | нет |
-| `old` | Старое | 91.7% | 50% | 50% | нет |
-| `spoiled` | Испорченное | 100% | 10% | 10% | Голод I, 3 минуты, шанс 100% |
-| (100%) | предмет гнилья | | несъедобно | | |
+| `fresh` | Fresh | 8.3% of lifetime | 100% | 100% | none |
+| `stale` | Stale | 75% | 100% | 100% | none |
+| `old` | Old | 91.7% | 50% | 50% | none |
+| `spoiled` | Spoiled | 100% | 10% | 10% | Hunger I, 3 minutes, 100% chance |
+| (100%) | rot item | | inedible | | |
 
-Пример для хлеба (`lifetime: 24h`): свежий около 2 ч, полежавший до 18 ч, старый до 22 ч, испорченный до 24 ч, затем гниль.
+Example for bread (`lifetime: 24h`): fresh for about 2 h, stale until 18 h, old until 22 h, spoiled until 24 h, then rot.
 
-Что ещё делает плагин:
+What else the plugin does:
 
-| Механика | Поведение |
+| Mechanic | Behaviour |
 |---|---|
-| Метка | На предмете хранится профиль, момент `anchor` и `rate` (PDC плагина). Еда без метки считается свежей в момент первого касания |
-| Партии | `anchor` округляется **вниз** по сетке `batch` (30 мин по умолчанию). Еда одной партии стакается; округление всегда делает еду «старше», перекладывание её не омолаживает |
-| Отображение | Одна строка в конце lore с названием стадии. Собственный lore предмета (в том числе Nexo) не трогается |
-| Поедание | Сытость, насыщение и эффекты берутся из стадии: плагин пишет их в компоненты `food` и `consumable` предмета. Базовые значения всегда берутся с прототипа предмета (ванильного или Nexo), поэтому множители не накапливаются |
-| Гниль | На 100% стак превращается в предмет гнилья группы **1 к 1**. Если гнилья больше максимального стака его предмета, остаток кладётся в инвентарь, при нехватке места выпадает рядом. Гниль несъедобна |
-| Гниль: `empty_into` | ПКМ предметом гнилья: забрать 1 шт., выдать указанный предмет (миска с гнильём даёт миску) |
-| Гниль: компостер | ПКМ по компостеру: забрать 1 шт., с шансом `compost_chance` поднять уровень. Если задан `empty_into`, вернуть его предмет |
-| Готовка | Печь, коптильня, плавильная печь, костёр: результат получает порчу источника, **откатанную на одну стадию** с сохранением относительной позиции внутри стадии. Источник на первой стадии (`fresh`) не откатывается. Если в слоте результата печи лежит та же еда другой партии, обе стороны получают метку более старой |
-| Крафт | Верстак и рецепты Nexo: порча результата равна **среднему** порче съедобных ингредиентов (по одному на слот). Несъедобные не учитываются, нет съедобных ингредиентов: результат свежий |
+| Mark | The item stores its profile, the `anchor` moment and `rate` (plugin PDC). Food without a mark counts as fresh at the moment it is first touched |
+| Batches | `anchor` is rounded **down** to the `batch` grid (30 min by default). Food of one batch stacks; rounding always makes food older, so moving items around never rejuvenates them |
+| Display | One line at the end of the lore with the stage name. The item's own lore (Nexo items included) is left alone |
+| Eating | Nutrition, saturation and effects come from the stage: the plugin writes them into the item's `food` and `consumable` components. Base values always come from the item's prototype (vanilla or Nexo), so multipliers never compound |
+| Rot | At 100% the stack turns into the rot item of its group, **1 to 1**. If the rot exceeds the max stack size of its item, the rest goes to the inventory, and drops nearby when there is no room. Rot is inedible |
+| Rot: `empty_into` | Right-click with a rot item: take 1, give the item named in `empty_into` (a bowl of rot gives a bowl) |
+| Rot: composter | Right-click a composter: take 1, raise the level with chance `compost_chance`. If `empty_into` is set, give that item back |
+| Cooking | Furnace, smoker, blast furnace, campfire: the result gets the source's spoilage **rolled back by one stage**, keeping the relative position inside the stage. A source on the first stage (`fresh`) is not rolled back. If the furnace result slot already holds the same food of another batch, both sides get the older mark |
+| Crafting | Crafting table and Nexo recipes: the result's spoilage equals the **average** of the edible ingredients (one per slot). Inedible ingredients are ignored; with no edible ingredients the result is fresh |
 
-Когда плагин смотрит предметы (`inspect`): подбор, клик и перетаскивание в инвентаре, открытие контейнера, смена слота хотбара, вход игрока, попытка съесть, а также периодически (`settings.scan_interval`, по умолчанию 60 с) по инвентарям онлайн-игроков и открытому ими контейнеру. Игроки разнесены по тикам, не обрабатываются все в одном.
+When the plugin inspects items: pickup, click and drag in an inventory, opening a container, hotbar slot change, player join, an attempt to eat, and periodically (`settings.scan_interval`, 60 s by default) over online players' inventories and the container they have open. Players are spread across ticks, never all handled in one.
 
-Какие инвентари трогаются: инвентарь игрока и ванильные контейнеры (блок-контейнеры, большой сундук, сущности с инвентарём: вагонетка, лодка с сундуком, осёл и т. п.). **Не трогаются** окна других плагинов, торговое окно и сетка крафта 2×2. Поэтому редактор и торговое окно Shopkeepers остаются «чистыми».
+Inventories that are handled: the player inventory and vanilla containers (container blocks, double chests, entities with an inventory: minecart, chest boat, donkey and so on). **Not handled**: windows of other plugins, the trade window and the 2×2 crafting grid. That is why the Shopkeepers editor and trade window stay "clean".
 
-Какая еда **не портится** (в профилях по умолчанию её нет): золотые и зачарованные яблоки, золотая морковь, плод хоруса, сушёная ламинария, медовая бутылка, гнилая плоть, паучий глаз, ядовитый картофель, ведро молока (не еда).
+Food that **does not spoil** (it has no profile by default): golden and enchanted apples, golden carrot, chorus fruit, dried kelp, honey bottle, rotten flesh, spider eye, poisonous potato, milk bucket (not food).
 
 ---
 
-## 2. Установка
+## 2. Installation
 
-1. Положите `Outlands-Food-0.1.0.jar` в `plugins/`. Скачать jar можно из артефакта `plugin-jar` последнего запуска GitHub Actions или собрать самому ([сборка](#build)).
-2. Нужны Paper (или Purpur) **1.21.11** и **Java 21**. Nexo и Shopkeepers необязательны: плагин грузится и без них.
-3. Запустите сервер. **Если `plugins/Outlands-Food/config.yml` нет**, плагин копирует из jar все файлы по умолчанию:
+1. Put `Outlands-Food-0.1.0.jar` into `plugins/`. Download the jar from the `plugin-jar` artifact of the latest GitHub Actions run, or [build it yourself](#build).
+2. You need Paper (or Purpur) **1.21.11** and **Java 21**. Nexo and Shopkeepers are optional: the plugin loads without them.
+3. Start the server. **If `plugins/Outlands-Food/config.yml` does not exist**, the plugin copies all default files from the jar:
 
    ```
    plugins/Outlands-Food/
@@ -76,47 +75,47 @@ progress ≥ 100%  →  предмет гнилья
    └── profiles/   meat.yml  fish.yml  produce.yml  baked.yml  soups.yml
    ```
 
-   Дальше файлы не перезаписываются никогда. Исключение: если `config.yml` уже есть, а `messages.yml` нет (сервер обновился с версии без него), копируется только `messages.yml`.
-4. Права: `outlands-food.reload`, `.info`, `.set`, по умолчанию у `op` ([команды](#4-команды-и-права)).
+   After that the files are never overwritten. One exception: if `config.yml` exists but `messages.yml` does not (the server was updated from a version without it), only `messages.yml` is copied.
+4. Permissions: `outlands-food.reload`, `.info`, `.set`, `op` by default ([commands](#4-commands-and-permissions)).
 
-### Как проверить, что всё загрузилось
+### How to check that everything loaded
 
-В консоли (строки идут с префиксом `[Outlands-Food]`):
+In the console (lines are prefixed with `[Outlands-Food]`):
 
-| Строка | Значит |
+| Line | Meaning |
 |---|---|
-| `Nexo found: nexo: items are recognised` | Nexo найден, `nexo:` предметы распознаются |
-| `Outlands-Food 0.1.0 enabled: 32 profiles, scan every 1200 ticks` | плагин включён; 32 профиля из конфигов по умолчанию; 1200 тиков = 60 с |
-| `Nexo items loaded: configs checked again, N profiles` | Nexo загрузил предметы (и после каждого `/nexo reload`): конфиги прочитаны заново, `nexo:` id проверены по-настоящему |
-| `profiles/meat.yml [beef]: ...` | проблема в конфиге: `файл [id записи]: что не так`. Уровень ERROR = запись не загружена, WARN = загружена, но проверьте |
-| `N config error(s): the entries above were not loaded, everything else works` | итог по ошибкам |
-| `Cannot load the configs, no food will spoil: ...` | загрузка конфигов упала целиком, плагин работает без профилей |
-| `Rot item 'nexo:...' cannot be created yet, using minecraft:rotten_flesh instead.` | предмета гнилья нет, подмена ([Nexo](#5-nexo)) |
-| `messages.yml lacks [...]: the shipped text is used` | в вашем `messages.yml` не хватает ключей |
+| `Nexo found: nexo: items are recognised` | Nexo was found, `nexo:` items are recognised |
+| `Outlands-Food 0.1.0 enabled: 32 profiles, scan every 1200 ticks` | the plugin is enabled; 32 profiles from the default configs; 1200 ticks = 60 s |
+| `Nexo items loaded: configs checked again, N profiles` | Nexo loaded its items (and after every `/nexo reload`): the configs were read again and `nexo:` ids were checked for real |
+| `profiles/meat.yml [beef]: ...` | a config problem: `file [entry id]: what is wrong`. ERROR = the entry was not loaded, WARN = loaded, but have a look |
+| `N config error(s): the entries above were not loaded, everything else works` | error summary |
+| `Cannot load the configs, no food will spoil: ...` | loading the configs failed as a whole, the plugin runs without profiles |
+| `Rot item 'nexo:...' cannot be created yet, using minecraft:rotten_flesh instead.` | the rot item does not exist, a substitute is used ([Nexo](#5-nexo)) |
+| `messages.yml lacks [...]: the shipped text is used` | your `messages.yml` is missing keys |
 
-Быстрая проверка в игре: возьмите хлеб, выполните `/outlands-food info` (профиль `bread`, стадия, процент). Если предмет не еда из профиля, будет «В руке не еда…».
+Quick in-game check: take bread and run `/outlands-food info` (profile `bread`, stage, percent). If the item is not food from a profile, you get "The held item is not perishable food".
 
 ---
 
-## 3. Конфиги
+## 3. Configuration
 
-Формат файлов один: YAML, UTF-8. Одинаковые ключи в одном файле считаются ошибкой (стандартный загрузчик молча оставил бы последний). Неизвестный ключ даёт warning (ловит опечатки).
+All files are YAML, UTF-8. Duplicate keys in one file are an error (the standard loader would silently keep the last one). An unknown key gives a warning (this catches typos).
 
-| Файл | Что |
+| File | What |
 |---|---|
-| `config.yml` | общие настройки и режим отладки |
-| `stages.yml` | пресеты стадий: пороги, названия, множители, эффекты |
-| `rot_groups.yml` | группы гнилья |
-| `profiles/*.yml` | профили еды: любое количество файлов, читаются в порядке имён |
-| `messages.yml` | тексты команд, ключи английские, тексты русские, MiniMessage |
+| `config.yml` | general settings and debug mode |
+| `stages.yml` | stage presets: thresholds, names, multipliers, effects |
+| `rot_groups.yml` | rot groups |
+| `profiles/*.yml` | food profiles: any number of files, read in file name order |
+| `messages.yml` | command texts, English keys and texts, MiniMessage |
 
-### Форматы значений
+### Value formats
 
-| Что | Формат | Примеры |
+| What | Format | Examples |
 |---|---|---|
-| Длительность | число+единица `d` `h` `m` `s`, каждая единица один раз, в любом порядке, единица обязательна, больше нуля | `30m` `12h` `2d` `1h30m` `60s` |
-| Процент | число с `%` или без, от 0 до 100, точность **0.1%** (больше одного знака после запятой округляется до десятых, предупреждение в консоль) | `8.3%` `8.3` `75` |
-| Предмет | `minecraft:<id>` или `nexo:<id>` | `minecraft:bread` `nexo:pelmeni` |
+| Duration | number + unit `d` `h` `m` `s`, each unit once, any order, unit required, greater than zero | `30m` `12h` `2d` `1h30m` `60s` |
+| Percent | number with or without `%`, 0 to 100, precision **0.1%** (more than one decimal is rounded to tenths with a console warning) | `8.3%` `8.3` `75` |
+| Item | `minecraft:<id>` or `nexo:<id>` | `minecraft:bread` `nexo:dumplings` |
 
 ### `config.yml`
 
@@ -133,15 +132,15 @@ shopkeepers:
   refuse_stages: [spoiled]   # shops do not take food of these stages; [] = any stage
 ```
 
-| Ключ | Значение |
+| Key | Meaning |
 |---|---|
-| `settings.batch` | шаг партии: чем меньше, тем точнее порча, но тем реже еда стакается. Профиль может переопределить своим `batch` |
-| `settings.scan_interval` | как часто перепроверяются инвентари онлайн-игроков. Округляется вверх до целых тиков |
-| `debug.time_scale` | ускорение времени, см. [тестовый режим](#7-ограничения-и-тестовый-режим) |
-| `shopkeepers.refuse_stages` | id стадий (из `stages.yml`), еду которых магазин Shopkeepers **не принимает** в сделке, по умолчанию `spoiled`. Гниль, не успевшая превратиться в предмет, отказывается всегда, пока список не пуст. `[]` = брать любую. Id, которого нет ни в одном пресете, даёт предупреждение (для значения по умолчанию его нет). Подхватывается `reload` |
-| `debug.log_level` | `debug` дополнительно пишет в консоль метки, смены стадий, пересчёт скорости и превращения в гниль (строки с `[debug]`) |
+| `settings.batch` | batch step: the smaller it is, the more precise the spoilage, but the less often food stacks. A profile can override it with its own `batch` |
+| `settings.scan_interval` | how often the inventories of online players are re-checked. Rounded up to whole ticks |
+| `debug.time_scale` | time acceleration, see [test mode](#7-limitations-and-test-mode) |
+| `shopkeepers.refuse_stages` | stage ids (from `stages.yml`) whose food a Shopkeepers shop does **not accept** in a trade, `spoiled` by default. Rot that has not yet been converted to an item is always refused while the list is not empty. `[]` = accept anything. An id that no preset has gives a warning (the default value has none). Picked up by `reload` |
+| `debug.log_level` | `debug` also logs marks, stage changes, rate recalculation and rot conversions (lines with `[debug]`) |
 
-Плохое поле заменяется значением по умолчанию с ошибкой в логе, остальное читается. Нет `config.yml`: предупреждение и значения по умолчанию.
+A bad field is replaced by its default with an error in the log, the rest is read. No `config.yml`: a warning and the defaults.
 
 ### `stages.yml`
 
@@ -150,13 +149,13 @@ presets:
   default:
     - id: fresh
       until: 8.3%
-      display: "<!italic><green>Свежее"
+      display: "<!italic><green>Fresh"
       food: 1.0
       saturation: 1.0
-    # ... stale, old: см. файл
+    # ... stale, old: see the file
     - id: spoiled
       until: 100%
-      display: "<!italic><red>Испорченное"
+      display: "<!italic><red>Spoiled"
       food: 0.1
       saturation: 0.1
       effects:
@@ -166,73 +165,73 @@ presets:
           probability: 1.0
 ```
 
-Полный файл со всеми четырьмя стадиями ставится при первом запуске.
+The full file with all four stages is installed on first start.
 
-| Поле стадии | Обязательное | Что |
+| Stage field | Required | Meaning |
 |---|:-:|---|
-| `id` | да | id стадии, уникален в пресете |
-| `until` | да | стадия длится до этого процента срока годности. Пороги строго возрастают, последний = 100% |
-| `display` | да | строка в lore, MiniMessage. `<!italic>` выключает курсив |
-| `food`, `saturation` | да | множители базовой сытости и насыщения предмета. `nutrition = max(0, round(база × food))` |
-| `effects` | нет | эффекты при поедании **добавляются** к собственным эффектам предмета (сырая курица, иглобрюх сохраняют свои). `type`: `hunger` или `minecraft:hunger`, `level: 1` = эффект I, `duration`, `probability` 0.0–1.0 (если не задан, 1.0; с 0 эффект отбрасывается) |
+| `id` | yes | stage id, unique within the preset |
+| `until` | yes | the stage lasts until this percent of the lifetime. Thresholds strictly increase, the last one is 100% |
+| `display` | yes | lore line, MiniMessage. `<!italic>` turns italics off |
+| `food`, `saturation` | yes | multipliers of the item's base nutrition and saturation. `nutrition = max(0, round(base × food))` |
+| `effects` | no | effects on eating, **added** to the item's own effects (raw chicken and pufferfish keep theirs). `type`: `hunger` or `minecraft:hunger`, `level: 1` = effect I, `duration`, `probability` 0.0-1.0 (1.0 if omitted; with 0 the effect is dropped) |
 
-Тип эффекта проверяется по реестру игры: опечатка отклоняет **весь пресет**, а с ним все профили, которые на него ссылаются.
+The effect type is checked against the game registry: a typo rejects the **whole preset**, and with it every profile that refers to it.
 
-Свой пресет добавляется в тот же `presets:`:
+Add your own preset to the same `presets:`:
 
 ```yaml
 presets:
   long_lived:           # example: three stages, no hunger effect
     - id: fresh
       until: 50%
-      display: "<!italic><green>Свежее"
+      display: "<!italic><green>Fresh"
       food: 1.0
       saturation: 1.0
     - id: old
       until: 90%
-      display: "<!italic><gold>Старое"
+      display: "<!italic><gold>Old"
       food: 0.5
       saturation: 0.5
     - id: spoiled
       until: 100%
-      display: "<!italic><red>Испорченное"
+      display: "<!italic><red>Spoiled"
       food: 0.1
       saturation: 0.1
 ```
 
-> Плагин узнаёт свои строки в lore по **тексту названий стадий из текущего `stages.yml`**. Если переименовать `display` (изменить текст, не цвет), у уже выданных предметов старая строка останется в lore как чужая, а новая добавится. Меняйте тексты названий до выдачи еды игрокам. Старую строку плагин убрать уже не сможет (он её не узнаёт), только пересоздание предмета.
+> The plugin recognises its own lore lines by the **text of the stage names in the current `stages.yml`**. If you rename a `display` (change the text, not the color), items already handed out keep the old line in their lore as a foreign line and a new one is added. Change the names before food is given to players. The plugin cannot remove the old line afterwards (it does not recognise it); only recreating the item helps.
 
 ### `rot_groups.yml`
 
 ```yaml
 groups:
-  rotten_bowl:            # soups and stews -> "миска с гнильём"
+  rotten_bowl:            # soups and stews -> a bowl of rot
     item: "nexo:rotten_bowl"
     empty_into: "minecraft:bowl"
     compostable: true
     compost_chance: 0.65
-  rotten_produce:         # fruits and vegetables -> "гнилые плоды"
+  rotten_produce:         # fruits and vegetables -> rotten produce
     item: "nexo:rotten_produce"
     compostable: true
     compost_chance: 0.65
-  rotten_scraps:          # bread, baked goods, meat, fish -> "гнилушки"
+  rotten_scraps:          # bread, baked goods, meat, fish -> rotten scraps
     item: "nexo:rotten_scraps"
     compostable: true
     compost_chance: 0.65
 ```
 
-| Поле | Обязательное | Что |
+| Field | Required | Meaning |
 |---|:-:|---|
-| `item` | да | предмет гнилья. Должен существовать (для `nexo:` см. [Nexo](#5-nexo)) |
-| `empty_into` | нет | ПКМ: забрать 1 шт., выдать этот предмет |
-| `compostable` | нет (по умолчанию `false`) | можно положить в компостер вручную |
-| `compost_chance` | да, если `compostable: true` | шанс 0.0–1.0 поднять уровень компостера |
+| `item` | yes | the rot item. It must exist (for `nexo:` see [Nexo](#5-nexo)) |
+| `empty_into` | no | right-click: take 1, give this item |
+| `compostable` | no (default `false`) | can be put into a composter by hand |
+| `compost_chance` | yes if `compostable: true` | chance 0.0-1.0 to raise the composter level |
 
-`compost_chance: 0.65` и сроки годности в профилях по умолчанию предложены ТЗ как исходные значения и могут меняться. Новую группу владелец добавляет сам в этот файл.
+`compost_chance: 0.65` and the lifetimes in the default profiles are starting values and meant to be tuned. Add new groups to this file yourself.
 
 ### `profiles/*.yml`
 
-Схема записи (id профиля уникален во всех файлах):
+Entry schema (a profile id is unique across all files):
 
 ```yaml
 <profile_id>:
@@ -243,217 +242,164 @@ groups:
   batch: 30m                             # optional, overrides settings.batch
 ```
 
-Профили по умолчанию (32 штуки) лежат в `profiles/` и разбиты по файлам, чтобы разные админы правили разные файлы без конфликтов в Git:
+The default profiles (32 of them) live in `profiles/`, split across files so that different admins can edit different files without Git conflicts:
 
-| Файл | Профили (срок годности) |
+| File | Profiles (lifetime) |
 |---|---|
-| `meat.yml` | сырое мясо (говядина, свинина, курица, баранина, кролик) 12 ч; жареное 24 ч |
-| `fish.yml` | треска, лосось, тропическая рыба, иглобрюх 8 ч; жареные треска и лосось 16 ч |
-| `produce.yml` | яблоко, морковь, свёкла 72 ч; картофель 96 ч; печёный картофель 24 ч; арбуз 12 ч; ягоды 36 ч |
-| `baked.yml` | хлеб, пирог из тыквы, торт 24 ч; печенье 48 ч |
-| `soups.yml` | грибной суп, кроличье рагу, свекольник, подозрительное рагу 12 ч |
+| `meat.yml` | raw meat (beef, pork, chicken, mutton, rabbit) 12 h; cooked 24 h |
+| `fish.yml` | cod, salmon, tropical fish, pufferfish 8 h; cooked cod and salmon 16 h |
+| `produce.yml` | apple, carrot, beetroot 72 h; potato 96 h; baked potato 24 h; melon slice 12 h; berries 36 h |
+| `baked.yml` | bread, pumpkin pie, cake 24 h; cookie 48 h |
+| `soups.yml` | mushroom stew, rabbit stew, beetroot soup, suspicious stew 12 h |
 
-Каждая запись поместилась в одну строку: `beef: { items: ["minecraft:beef"], lifetime: 12h, stages: default, rot: rotten_scraps }`.
+Each entry fits on one line: `beef: { items: ["minecraft:beef"], lifetime: 12h, stages: default, rot: rotten_scraps }`.
 
-Пример собственного файла `profiles/custom.yml` (id `nexo:pelmeni` условные, подставьте свои):
+An example of your own file `profiles/custom.yml` (the `nexo:dumplings` ids are made up, use your own):
 
 ```yaml
 # Own foods. Nexo ids are checked after Nexo has loaded its items.
-pelmeni:
-  items: ["nexo:pelmeni", "nexo:pelmeni_fried"]
+dumplings:
+  items: ["nexo:dumplings", "nexo:dumplings_fried"]
   lifetime: 36h
   stages: default
   rot: rotten_bowl
   batch: 15m
 ```
 
-Особенности:
+Notes:
 
-- Предмет Nexo получает профиль только по **прямому** ключу `nexo:<id>`. Если профиля нет, он **не** портится как свой базовый материал (Nexo-предмет на основе `bread` не гниёт как хлеб).
-- `minecraft:cake` (предмет) в ванильном 1.21 не имеет компонента еды: торт получает метку и строку в lore, но сытость не масштабируется (нечего масштабировать). Так же плагин не трогает отдельный компонент эффектов подозрительного рагу.
-- Дубликат id профиля или ключа предмета в двух профилях: побеждает первый (файлы идут по именам, внутри файла по порядку), второй отклоняется с ошибкой, в которой назван владелец ключа.
+- A Nexo item gets a profile only by its **direct** key `nexo:<id>`. Without a profile it does **not** spoil as its base material (a Nexo item built on `bread` does not rot as bread).
+- `minecraft:cake` (the item) has no food component in vanilla 1.21: the cake gets a mark and a lore line, but its nutrition is not scaled (there is nothing to scale). The plugin also leaves the separate effects component of suspicious stew alone.
+- A duplicate profile id, or an item key in two profiles: the first wins (files go by name, entries by order inside a file), the second is rejected with an error that names the owner of the key.
 
-### Проверки при загрузке
+### Load-time checks
 
-| Что не так | Результат |
+| What is wrong | Result |
 |---|---|
-| Пороги `until` не возрастают или последний не 100% | пресет не загружается |
-| Профиль ссылается на несуществующий пресет или группу гнилья | профиль не загружается, в логе файл и id записи |
-| Предмет в профиле или в группе гнилья не существует | запись не загружается |
-| Нужная группа гнилья не загрузилась | не загружаются **все** профили этой группы |
-| Нет `stages.yml` или `rot_groups.yml` | ошибка, профили не загрузятся |
-| Нет папки `profiles/` | предупреждение, ни одна еда не портится |
-| Невалидный YAML | файл не загружается |
+| `until` thresholds do not increase, or the last one is not 100% | the preset is not loaded |
+| A profile refers to a missing preset or rot group | the profile is not loaded, the log names the file and entry id |
+| An item in a profile or rot group does not exist | the entry is not loaded |
+| A required rot group failed to load | **all** profiles of that group are not loaded |
+| No `stages.yml` or `rot_groups.yml` | error, no profiles load |
+| No `profiles/` folder | warning, no food spoils |
+| Invalid YAML | the file is not loaded |
 
-Ошибка в одной записи другие записи не ломает.
+An error in one entry does not break the other entries.
 
-### Что делает `/outlands-food reload`
+### What `/outlands-food reload` does
 
-- Заново читает **все** конфиги и `messages.yml`, перезапускает периодическую проверку с новым `scan_interval`, подхватывает новые `batch` и `time_scale`.
-- Заменяет конфиг целиком. Профиль, который после правки не загрузился, с этого момента не обрабатывается (метка и строка в lore на уже выданных предметах остаются).
-- **Не переписывает стаки, которые уже показывают свою стадию** (решение владельца). Если вы поменяли `food`/`saturation`/`effects`, предметы получат новые значения, когда сменят стадию (за жизнь предмета до 3 раз). То же для предметов в сундуках и у офлайн-игроков. Принудительного прохода по всем предметам нет.
-- Результат: «Профилей: N, предупреждений: M» или, при ошибках, «ошибок: K, подробности в консоли».
-- Выполнить может любой отправитель с правом, в том числе консоль.
+- Re-reads **all** configs and `messages.yml`, restarts the periodic scan with the new `scan_interval`, picks up the new `batch` and `time_scale`.
+- Replaces the config as a whole. A profile that fails to load after an edit is no longer processed (the mark and lore line on items already handed out stay).
+- **Does not rewrite stacks that already show their stage.** If you change `food`/`saturation`/`effects`, items get the new values when they change stage (up to 3 times in an item's life). The same goes for items in chests and with offline players. There is no forced pass over all items.
+- Result: "Profiles: N, warnings: M" or, on errors, "errors: K, see the console".
+- Any sender with the permission can run it, the console included.
 
 ---
 
-## 4. Команды и права
+## 4. Commands and permissions
 
-Корень `/outlands-food`, **без алиасов**. Команды регистрируются через Brigadier API Paper. Права `outlands-food.<команда>`, по умолчанию `op`. Подкоманда, на которую у отправителя нет права, не показывается в автозаполнении и недоступна.
+The root is `/outlands-food`, **no aliases**. Commands are registered through Paper's Brigadier API. Permissions are `outlands-food.<command>`, `op` by default. A subcommand the sender has no permission for is hidden from tab completion and unavailable.
 
-| Команда | Право | Действие |
+| Command | Permission | Action |
 |---|---|---|
-| `reload` | `outlands-food.reload` | перечитать все конфиги ([что делает](#что-делает-outlands-food-reload)) |
-| `info` | `outlands-food.info` | профиль, стадия, процент, `rate`, `anchor` предмета в руке |
-| `set <stage\|percent>` | `outlands-food.set` | выставить порчу предмету в руке |
+| `reload` | `outlands-food.reload` | re-read all configs ([what it does](#what-outlands-food-reload-does)) |
+| `info` | `outlands-food.info` | profile, stage, percent, `rate`, `anchor` of the held item |
+| `set <stage\|percent>` | `outlands-food.set` | set the spoilage of the held item |
 
-`info`, `set` действуют на предмет в основной руке и работают только от игрока (из консоли: «команда действует на предмет в руке…»).
+`info` and `set` act on the item in the main hand and work only for players (from the console: "this command works on the held item").
 
 ### `info`
 
-- Еда с меткой: профиль, стадия, процент, `rate`, `anchor`.
-- Еда без метки: профиль, первая стадия и пометка «метки нет: еда считается свежей, метка появится при первом осмотре». **Ничего не записывается.**
-- Повреждённая метка: то же плюс «метка повреждена, при первом осмотре получит новую (свежую)».
-- Метка более новой версии плагина: профиль и `data_version`, «прочитать нельзя».
-- Не еда из профиля: «В руке не еда, которая портится».
+- Marked food: profile, stage, percent, `rate`, `anchor`.
+- Unmarked food: profile, first stage and a note "no mark: the food counts as fresh, a mark is added on the first inspection". **Nothing is written.**
+- Corrupt mark: the same plus "the mark is corrupt, a new (fresh) one is written on the first inspection".
+- Mark of a newer plugin version: profile and `data_version`, "cannot be read".
+- Not food from a profile: "The held item is not perishable food".
 
 ### `set <stage|percent>`
 
-- Аргумент: id стадии профиля предмета (= **начало** стадии, регистр не важен) или процент 0–100 (`8.3`, `8.3%`, допускается запятая, точность 0.1%). Id стадии главнее процента с таким же текстом.
-- **Округление по партии вниз:** возраст округляется до партии профиля в сторону «старше». Реальный результат может быть старше запрошенного на величину до одной партии. В ответе плагин пишет фактический процент и запрошенное значение.
-- **`set 100%`** разрешён: пишется метка гнили, а в гниль стак превращается **при ближайшем осмотре** (не позже `scan_interval`, либо при смене слота хотбара или ПКМ). До этого в lore видна старая строка.
-- `set` перезаписывает и метку гнили: `set 0%` «оживляет» ещё не превращённый стак.
-- Неверный аргумент: сообщение со списком стадий профиля.
-- Автозаполнение `set <Tab>`: id стадий профиля предмета в руке, затем `0%`, `50%`, `100%`. Если в руке не еда, подсказок нет. У `reload`, `info` аргументов нет.
+- Argument: a stage id of the item's profile (= the **start** of the stage, case-insensitive) or a percent 0-100 (`8.3`, `8.3%`, a comma is accepted, precision 0.1%). A stage id wins over a percent with the same text.
+- **Round down to the batch:** the age is rounded to the profile's batch towards "older". The actual result can be older than requested by up to one batch. The reply shows the actual percent and the requested value.
+- **`set 100%`** is allowed: a rot mark is written, and the stack turns into rot **on the next inspection** (within `scan_interval` at the latest, or on a hotbar slot change or right-click). Until then the old lore line is shown.
+- `set` also overwrites a rot mark: `set 0%` "revives" a stack that has not been converted yet.
+- Invalid argument: a message with the list of the profile's stages.
+- Tab completion for `set <Tab>`: stage ids of the held item's profile, then `0%`, `50%`, `100%`. If the held item is not food, there are no suggestions. `reload` and `info` take no arguments.
 
-### Тексты (`messages.yml`)
+### Texts (`messages.yml`)
 
-Ключи: `reload.{success,with_errors}`, `info.{marked,unmarked,corrupt,unreadable,rotten_stage}`, `set.{done,done_rotten}`, `errors.{no_permission,player_only,not_food,bad_argument}`. Формат MiniMessage; значение может быть строкой или списком строк. Слова в угловых скобках, не являющиеся цветами (`<profile>`, `<percent>`, `<stage>`), подставляет плагин: оставьте имена, перемещать и убирать можно. Ключ, которого нет в вашем файле, берётся из jar (предупреждение в логе). Тексты игроков и админов в подстановках не разбираются как MiniMessage.
+Keys: `reload.{success,with_errors}`, `info.{marked,unmarked,corrupt,unreadable,rotten_stage}`, `set.{done,done_rotten}`, `shopkeepers.refused`, `errors.{no_permission,player_only,not_food,bad_argument}`. The format is MiniMessage; a value can be a string or a list of lines. Words in angle brackets that are not colors (`<profile>`, `<percent>`, `<stage>`) are filled in by the plugin: keep the names, you may move or drop them. A key missing from your file is taken from the jar (a warning is logged). Player and admin input inside placeholders is not parsed as MiniMessage.
 
 ```yaml
 reload:
-  success: "<green>Готово: профилей <white><profiles></white>, предупреждений <white><warnings></white>."
+  success: "<green>Configs reloaded. Profiles: <white><profiles></white>, warnings: <white><warnings></white>."
 ```
 
 ---
 
 ## 5. Nexo
 
-Определение предмета: если Nexo установлен и `NexoItems.idFromItem(item)` не пуст, ключ `nexo:<id>`; иначе `minecraft:<материал>`. **Без fallback**: у Nexo-предмета без профиля базового материала нет.
+How an item is identified: if Nexo is installed and `NexoItems.idFromItem(item)` is not empty, the key is `nexo:<id>`; otherwise `minecraft:<material>`. **No fallback**: a Nexo item without a profile has no base-material profile.
 
-| Ситуация | Поведение |
+| Situation | Behaviour |
 |---|---|
-| Nexo не установлен | `nexo:` ключи в конфигах принимаются без проверки существования и ничему не соответствуют. Плагин грузится без классов Nexo |
-| Nexo установлен | После `NexoItemsLoadedEvent` (и после каждого `/nexo reload`) конфиги читаются заново, `nexo:` id проверяются по реестру Nexo. Отсутствующий id в профиле = запись не загружена, ERROR в логе. Исключение: предмет гнилья (см. ниже), для него это WARNING |
-| Базовые значения еды Nexo-предмета | с прототипа `NexoItems.itemFromId(id).build()`: значения самого предмета Nexo, не его базового материала. Если у прототипа нет компонента `food`, предмет метится, но сытость не трогается |
+| Nexo is not installed | `nexo:` keys in configs are accepted without an existence check and match nothing. The plugin loads without Nexo classes |
+| Nexo is installed | After `NexoItemsLoadedEvent` (and after every `/nexo reload`) the configs are read again and `nexo:` ids are checked against the Nexo registry. A missing id in a profile = the entry is not loaded, ERROR in the log. Exception: the rot item (see below), for which it is a WARNING |
+| Base food values of a Nexo item | from the prototype `NexoItems.itemFromId(id).build()`: the values of the Nexo item itself, not of its base material. If the prototype has no `food` component, the item is marked but its nutrition is left alone |
 
-### Предметы гнилья
+### Rot items
 
-В `rot_groups.yml` по умолчанию стоят `nexo:rotten_bowl`, `nexo:rotten_produce`, `nexo:rotten_scraps`. **Эти предметы нужно создать в Nexo самому, несъедобными.** Id заглушки; можно поменять в `rot_groups.yml`.
+`rot_groups.yml` ships with `nexo:rotten_bowl`, `nexo:rotten_produce` and `nexo:rotten_scraps`. **Create these items in Nexo yourself, as inedible items.** The ids are placeholders and can be changed in `rot_groups.yml`.
 
-> **Решение владельца (первый запуск).** Если предмета `nexo:rotten_*` нет в Nexo, это WARNING в логе (`rot_groups.yml [группа]`): группа и её профили остаются загруженными, а гнильё подменяется на `minecraft:rotten_flesh` (несъедобный, предупреждение один раз на ключ). Опечатка в **vanilla**-ключе (`minecraft:rotten_fleshh`) по-прежнему ERROR: группа и её профили не загружаются. Для теста с рабочими `empty_into` и компостером без предметов Nexo: в `rot_groups.yml` поставьте `item: "minecraft:rotten_flesh"`.
-> Подмена не распознаётся как гниль группы: у `rotten_flesh`-подмены нет `empty_into` и компостирования; у `rotten_bowl` без предмета Nexo пропадает миска.
+If a `nexo:rotten_*` item is missing in Nexo, it is a WARNING in the log (`rot_groups.yml [group]`): the group and its profiles stay loaded and the rot is replaced by `minecraft:rotten_flesh` (inedible, a warning once per key). A typo in a **vanilla** key (`minecraft:rotten_fleshh`) is still an ERROR: the group and its profiles are not loaded. To test `empty_into` and the composter without any Nexo items, set `item: "minecraft:rotten_flesh"` in `rot_groups.yml`.
 
-### Обновление предметов Nexo: НЕ ПРОВЕРЕНО
+The substitute is not recognised as the group's rot: a `rotten_flesh` substitute has no `empty_into` and no composting, and a `rotten_bowl` without a Nexo item loses the bowl.
 
-Неизвестно, перезаписывает ли механизм обновления предметов Nexo (`NexoItems.updateItem`, колбэки обновления) наши PDC, lore или компоненты еды при входе, подборе и `/nexo reload`. Документации по этому нет. Ожидаемое поведение:
+### Nexo item updates
 
-- сотрёт только lore: плагин вернёт строку при ближайшем осмотре (ТЗ 5, шаг 6);
-- сотрёт PDC: метка потеряна, еда начнёт портиться заново как свежая. **Это настоящая потеря**, тогда в этом разделе появится нужная настройка Nexo.
+Nexo's item update mechanism (`NexoItems.updateItem`, update callbacks) may overwrite our PDC, lore or food components on join, pickup and `/nexo reload`. Expected consequences:
 
-Проверка (на тестовом сервере, Nexo 1.28): положить в инвентарь размеченную Nexo-еду, `/nexo reload`, перезайти, `/outlands-food info`.
+- if only the lore is wiped, the plugin restores the line on the next inspection;
+- if the PDC is wiped, the mark is lost and the food starts spoiling again as fresh.
+
+If you see the second case on your server, exclude the marked items from Nexo's update.
 
 ---
 
 ## 6. Shopkeepers
 
-ТЗ 10, статус: **требует теста на живом сервере**. Сделано сейчас:
-
-- Торговые окна и редактор Shopkeepers плагин **не трогает** (чужие GUI и окна торговли исключены, см. [раздел 1](#1-что-делает-плагин)).
-- **Шаблоны сделок чистятся автоматически.** Причина: Shopkeepers отдаёт сравнение предметов ванильной торговле, а она требует точного совпадения всех компонентов шаблона. Шаблон с меткой (время партии, скорость, стадия в `custom_data`, строка lore) совпадает только с едой той же партии и стадии: яблоко 2,6% не принималось против шаблона 0,5%, хотя обе «Свежее». Теперь плагин снимает свои метки со всех предметов, которые хранит Shopkeepers (через `UpdateItemEvent`): при закрытии редактора магазина, если в шаблонах есть метка, и один раз при старте сервера (для старых шаблонов). В лог пишется «Shopkeepers: marks removed from N stored item(s)». Команды `strip` нет: чистить шаблоны вручную не требуется.
-- **Фильтр по стадиям** (`shopkeepers.refuse_stages`, по умолчанию `spoiled`): по событию сделки Shopkeepers плагин отменяет сделку, если игрок отдаёт еду отказываемой стадии, и пишет ему `shopkeepers.refused` из `messages.yml`. Стадия считается на момент сделки (не по метке в предмете). Проверяются предметы, которые отдаёт **игрок**.
-- **Еда в сундуке магазина игрока** (магазины типов «продаёт» и «обмен»; нужна наша сборка Shopkeepers): плагин регистрирует `StockItemPolicy`. Стак в сундуке считается товаром, если это тот же предмет, что шаблон сделки (наша метка и наша строка лора не в счёт), а его стадия не из `refuse_stages` (и не 100%). Товар уходит «сначала старое»: по якорю метки, стаки без метки последними. Покупатель получает копию самого старого из подходящих стаков (с его меткой и возрастом), количество берётся из рецепта; цена одна на товар, по шаблону.
-- Нужен `ShopkeepersAPI-2.28.1.jar` форка при сборке (путь в `build.gradle.kts`); на сервере плагин работает и без Shopkeepers.
-
-**Тест-план владельца:**
-
-1. Админский магазин продаёт чистый шаблон: покупатель получает еду, метка ставится при получении.
-2. Скупка: принимает ли магазин еду с меткой против чистого шаблона.
-3. Магазин игрока со стоком в сундуке из **разных партий**: видит ли он товар.
-4. Принимается ли испорченная еда по цене свежей: **проверено ботом**, магазин отказывает на `spoiled`, берёт `fresh`, `stale`, `old` (см. `sk-test-stand/food-purpur/bot-food-trade.mjs`).
+- The Shopkeepers trade window and editor are **left alone** by the plugin (foreign GUIs and trade windows are excluded, see [section 1](#1-what-the-plugin-does)).
+- **Trade templates are cleaned automatically.** Shopkeepers hands item comparison to vanilla trading, which requires every component of the template to match exactly. A template with a mark (batch time, rate, stage in `custom_data`, lore line) would match only food of the same batch and stage. The plugin therefore strips its marks from all items that Shopkeepers stores (through `UpdateItemEvent`): when a shop editor is closed and its templates hold a mark, and once at server start (for old templates). The log says "Shopkeepers: marks removed from N stored item(s)". There is no manual command for this.
+- **Stage filter** (`shopkeepers.refuse_stages`, `spoiled` by default): on a Shopkeepers trade event the plugin cancels the trade if the player hands over food of a refused stage, and sends the player `shopkeepers.refused` from `messages.yml`. The stage is computed at trade time (not from the mark in the item). Only the items handed over by the **player** are checked.
+- **Food in the chest of a player shop** (selling and trading shops; needs a Shopkeepers build that has `StockItemPolicy`): the plugin registers a `StockItemPolicy`. A stack in the chest counts as stock when it is the same item as the trade template (our mark and our lore line do not count) and its stage is not in `refuse_stages` (and not 100%). Stock goes out "oldest first": by the mark's anchor, unmarked stacks last. The buyer receives a copy of the oldest matching stack (with its mark and age), the amount comes from the recipe; there is one price per item, from the template.
+- The Shopkeepers integration compiles against a Shopkeepers API jar (path in `build.gradle.kts`); at runtime the plugin works without Shopkeepers.
 
 ---
 
-## 7. Ограничения и тестовый режим
+## 7. Limitations and test mode
 
-### Известные ограничения
+### Known limitations
 
-- Lore еды **внутри бандлов и шалкеров** обновляется только при взаимодействии с ними.
-- Поставленный торт (блок) не отслеживается, портится только торт-предмет.
-- Компостер через воронку не принимает предметы гнилья (только вручную, ПКМ).
-- Еда в неоткрытых контейнерах без метки считается свежей в момент первого касания.
-- Шанс Голода у испорченной еды сейчас 100% (ТЗ 19, решение не принято).
-- Котелок и многоингредиентная готовка с нагревом (ТЗ 9.3) в Food не делаются, только публичный API ([`averageWithRollback`](#public-java-api)).
-- Холодильники, копчение, соление, заморозка: в модели данных заложены (`rate`, `PreservationProvider`, ключ `frozen_age`), но не реализованы; `rate` всегда 1.0.
-- Метка более новой версии плагина не перезаписывается: предмет игнорируется.
-- Повреждённая метка пересоздаётся как свежая, возраст теряется.
+- Lore of food **inside bundles and shulker boxes** is updated only when they are interacted with.
+- A placed cake (the block) is not tracked, only the cake item spoils.
+- A composter fed by a hopper does not accept rot items (by hand only, right-click).
+- Food in containers that nobody has opened has no mark and counts as fresh at the moment it is first touched.
+- Spoiled food gives Hunger with a 100% chance by default (configurable per stage via `probability`).
+- Cauldron-style cooking with several ingredients and heating is not part of Food, only the public API ([`averageWithRollback`](#public-java-api)).
+- Refrigerators, smoking, salting and freezing are provided for in the data model (`rate`, `PreservationProvider`, the `frozen_age` key) but not implemented; `rate` is always 1.0.
+- A mark of a newer plugin version is not overwritten: the item is ignored.
+- A corrupt mark is recreated as fresh, the age is lost.
 
 ### `debug.time_scale`
 
-Ускорение времени **только для тестовых серверов**: `time_scale: 60.0` делает час порчи минутой. При значении не 1.0 плагин пишет предупреждение при старте и при каждом `reload`. Значение должно быть числом больше 0.
+Time acceleration **for test servers only**: `time_scale: 60.0` turns an hour of spoilage into a minute. With a value other than 1.0 the plugin warns at startup and on every `reload`. The value must be a number greater than 0.
 
-На боевом сервере менять нельзя: метка хранит время, уже умноженное на масштаб. После смены значения (в том числе возврата к 1.0) порча **всех** уже помеченных предметов сдвигается: метка «из будущего» читается как свежая еда, метка из прошлого как давно испорченная. Предметы, помеченные на тестовом сервере с другим масштабом, после смены масштаба заводите заново.
-
----
-
-## 8. Чек-лист первого запуска
-
-Плагин ещё не запускался на сервере (`runServer` в этой рабочей среде не запускался: EULA принимает владелец). Всё ниже написано по Paper API и javap, но не видело живого сервера. Порядок: тестовый сервер, `debug.time_scale` 30–60, Nexo 1.28 по возможности.
-
-### Сценарии из ТЗ 17
-
-- [ ] Хлеб из печи/крафта получает метку и стакается в пределах партии.
-- [ ] Стадии сменяются, lore и сытость/насыщение соответствуют стадии.
-- [ ] Испорченное накладывает Голод I на 3 минуты.
-- [ ] На 100% стак превращается в гниль 1 к 1; миска с гнильём даёт миску; компостер работает.
-- [ ] Еда в сундуке и у офлайн-игрока портится по времени.
-- [ ] Сырое мясо на «старом» после жарки: «полежавшее» с той же относительной позицией.
-- [ ] Печь не встаёт при сырье из разных партий.
-- [ ] Nexo-еда: профиль работает, собственный lore сохраняется; Nexo-предмет без профиля не портится.
-- [ ] GUI плагинов и окна Shopkeepers не затрагиваются.
-- [ ] Автозаполнение и права команд.
-
-### Не проверено на сервере (этапы 4–10)
-
-Главное и рискованное, по убыванию важности:
-
-| № | Что проверить | Если не так |
-|---|---|---|
-| 1 | **Поедание.** Реально ли значения стадии (сытость, насыщение, эффект) применяются при поедании | В `OutlandsFoodPlugin` константа `FOOD_LEVEL_FALLBACK = true` (только сытость и насыщение; эффекты работают только через компонент) |
-| 2 | **Возможный дюп.** Поесть в момент смены стадии (`time_scale`), стак должен уменьшиться ровно на 1. Подмена предмета в `PlayerItemConsumeEvent.setItem` могла не уменьшать стак | заменить `setItem` в `ConsumeListener`: cancel + запись в живой стак |
-| 3 | **Nexo и обновление предметов** ([раздел 5](#обновление-предметов-nexo-не-проверено)) | описать настройку Nexo |
-| 4 | **Слот результата печи.** Стак из `FurnaceInventory.getResult()` живой, и игра сливает результат в него; печь не встаёт при разных партиях | печь снова встанет, как без исправления |
-| 5 | Метки на живых стаках: `Inventory.getItem`, курсор, `getCurrentItem` отражают запись; помеченная при подборе еда стакается с помеченной той же партии | метки теряются, предметы не стакаются |
-| 6 | `InventoryPolicy`: сундуки, большие сундуки, печи, вагонетки, лошади, шалкеры обрабатываются; GUI Shopkeepers и торговое окно **нет** | |
-| 7 | Гниль: замена еды в каждом триггере (клик, курсор, подбор, рука при поедании); переполнение `addItem` внутри клика; `DENY` на ПКМ действительно останавливает поедание | |
-| 8 | `unsetData(FOOD/CONSUMABLE)` делает `rotten_flesh` несъедобным; подмена стакается с обычным `rotten_flesh` | |
-| 9 | Компостер: уровень поднимается (сразу до 8), эффект и звук, ваниль не забирает предмет ещё раз | |
-| 10 | Печь, коптильня, плавильная печь, костёр: `getSource()` живой, метка источника сохраняется | остаток источника помечается при первом осмотре |
-| 11 | Крафт: `PrepareItemCraftEvent.setResult` доходит до слота; shift-клик; результат предпросмотра и помеченный позже предмет стакаются | при сбоях удалить `CraftingListener.onCraft` |
-| 12 | Стоимость: чтение PDC без клонирования `ItemMeta` на каждый стак; `NexoItems.idFromItem` на каждом осмотре; `PrepareItemCraftEvent` при каждом изменении сетки | замеры |
-| 13 | Компоненты прототипа: `getDefaultData(CONSUMABLE)` для подозрительного рагу, иглобрюха, сырой курицы (собственные эффекты сохраняются); `getData(FOOD/CONSUMABLE)` на `ItemBuilder.build()` Nexo | |
-| 15 | Команда: регистрация через `LifecycleEvents.COMMANDS` в `onEnable`; автозаполнение `set` (читает PDC предмета в руке, ожидается главный поток); `greedyString` принимает `%`; игрок с одним правом `info` видит только `info` | |
-| 16 | `set 100%`: стак превращается в гниль, что видит игрок до этого | |
-| 17 | `reload` из консоли и от игрока: задача проверки перезапущена, одна, `scan_interval` применяется | |
-| 18 | `messages.yml` с битым YAML: все тексты берутся из jar; как MiniMessage выглядит в клиенте (`<stage>` имеет свой цвет, после него цвет задаётся заново) | |
-| 19 | Сервис `ServicesManager`: получить `OutlandsFoodApi` из второго плагина | |
-| 20 | `NexoItemsLoadedEvent` приходит в главном потоке (если нет, плагин переносит обработку сам); Nexo, загрузивший предметы до включения плагина, обработан | |
+Do not change it on a production server: the mark stores time already multiplied by the scale. After a change (including a return to 1.0) the spoilage of **all** already marked items shifts: a mark "from the future" reads as fresh food, a mark from the past as long-spoiled. Items marked on a test server with another scale must be re-created after the scale changes.
 
 ---
 
 # For developers
 
-Outlands-Food is written so that more than one person can work on it: English code and comments, plain names, changes via GitHub. The specification (in Russian, kept in the server workspace as `1claude-docs/Outlands-Food-plugin.md`) is the source of truth for behaviour; section numbers below ("spec 5.2") refer to it. Local working notes (`HANDOFF-food.md`) are git-ignored.
+Outlands-Food is written so that more than one person can work on it: English code and comments, plain names, changes via GitHub.
 
 ## Build
 
@@ -469,6 +415,7 @@ export JAVA_HOME="/path/to/jdk-21"   # needed only if the default java is not 21
 |---|---|
 | Paper API | `io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT` (`compileOnly`) |
 | Nexo API | `com.nexomc:nexo:1.28.0` from `https://repo.nexomc.com/releases/` (`compileOnly`, non-transitive) |
+| Shopkeepers API | a `ShopkeepersAPI-2.28.1.jar` with `StockItemPolicy`, taken from a local path in `build.gradle.kts` (`compileOnly`) |
 | Tests | JUnit `org.junit.jupiter:junit-jupiter:6.1.3` |
 | Gradle plugins | `xyz.jpenilla.run-paper` 3.1.0, foojay toolchain resolver 1.0.0 |
 
@@ -476,7 +423,7 @@ export JAVA_HOME="/path/to/jdk-21"   # needed only if the default java is not 21
 
 ## Tests
 
-JUnit 5, no server needed: `YamlConfiguration` works without one, `Material` does not. Everything with a decision in it is kept free of Bukkit so it can be tested: `core` (`SpoilMath`, planners, PDC codec behind a `TagStore` interface), `config` (parsers, validation), `command` (argument parsing, completions, info, messages). Thin Bukkit glue (`listener`, parts of `service`) is covered by the manual checklist above.
+JUnit 5, no server needed: `YamlConfiguration` works without one, `Material` does not. Everything with a decision in it is kept free of Bukkit so it can be tested: `core` (`SpoilMath`, planners, PDC codec behind a `TagStore` interface), `config` (parsers, validation), `command` (argument parsing, completions, info, messages). Thin Bukkit glue (`listener`, parts of `service`) needs a running server to be exercised.
 
 `DefaultConfigsTest` loads the files shipped in `src/main/resources/` and checks every vanilla item id against the real `Material` constants by reflection.
 
@@ -494,7 +441,7 @@ On the first start the server stops until `run/eula.txt` has `eula=true`. **Acce
 
 ## Package layout
 
-Root package `ru.outlands.food` (spec 15, with the layout as built):
+Root package `ru.outlands.food`:
 
 ```
 ru.outlands.food
@@ -504,15 +451,15 @@ ru.outlands.food
 │   └── model/              Settings, StagePreset, Stage, StageEffect, RotGroup, Profile, ItemKey (no Bukkit)
 ├── core/                   SpoilMath, SpoilCurve, SpoilClock, PdcCodec, SpoilData, ItemIdentity, planners (no Bukkit)
 ├── service/                SpoilService (inspect), InspectPlanner, DisplayRenderer, FoodComponentApplier,
-│                           RotService, CookingService, CraftingService, StripService, OutlandsFoodApiImpl
+│                           RotService, CookingService, CraftingService, OutlandsFoodApiImpl
 ├── preservation/           PreservationProvider, ConstantPreservationProvider (always 1.0)
 ├── listener/               Tagging, Consume, Cooking, Crafting, RotInteraction, FoodLevelFallback
 ├── task/                   PeriodicScanTask, ScanSchedule
-├── integration/            NexoSupport, NexoLoadedListener, NexoIdResolver (only these touch Nexo classes)
+├── integration/            NexoSupport, NexoLoadedListener, NexoIdResolver, Shopkeepers support, stock policy
 └── command/                FoodCommand (Brigadier), CommandActions, Messages, SetArgument, Completions, ...
 ```
 
-Differences from the spec sketch: validation lives in the model constructors and the readers (no `validation` package); there is no `ShopkeepersHook` (nothing to hook yet, spec 10); `service` also holds the cooking, crafting and strip services.
+Validation lives in the model constructors and the readers (there is no separate `validation` package).
 
 Design rules worth knowing before changing code:
 
@@ -527,7 +474,7 @@ PDC keys (namespace of the plugin): `data_version` (int, 1), `profile`, `anchor`
 
 ## Public Java API
 
-`ru.outlands.food.api.OutlandsFoodApi` is the only integration point for other plugins (spec 13.2). Obtain it from Bukkit's `ServicesManager`; declare `softdepend: [Outlands-Food]` (or `depend`) in your `plugin.yml` so the service exists when your plugin enables. There is no Maven publication: compile against the built jar (`compileOnly(files("libs/Outlands-Food-0.1.0.jar"))`).
+`ru.outlands.food.api.OutlandsFoodApi` is the only integration point for other plugins. Obtain it from Bukkit's `ServicesManager`; declare `softdepend: [Outlands-Food]` (or `depend`) in your `plugin.yml` so the service exists when your plugin enables. There is no Maven publication: compile against the built jar (`compileOnly(files("libs/Outlands-Food-0.1.0.jar"))`).
 
 ```java
 RegisteredServiceProvider<OutlandsFoodApi> provider =
@@ -564,10 +511,10 @@ The registered instance survives `/outlands-food reload`.
 | `Optional<StageInfo> getStage(ItemStack)` | stage worked out from the progress (`id`, `index`, `startPermille`, `endPermille`); empty if not perishable, unreadable or already rotten. Read-only |
 | `boolean setProgress(ItemStack, int permille)` | writes mark, lore line and food components; `0..1000` else `IllegalArgumentException`; `1000` writes a rotten mark, converted to rot by the plugin at its next inspection; overwrites an existing mark |
 | `InspectResult inspect(ItemStack, Inventory place)` | what the plugin does on pickup or click: mark, rate correction, stage, lore and components. `IGNORED`, `UNCHANGED`, `CHANGED`, `ROTTEN`; **does not convert** rotten food (no slot to put the rot into) |
-| `int averageProgress(List<ItemStack>)` | spec 9.2 average over perishable stacks, each counted once, rounded down; `0` if none. Read-only |
-| `boolean applyCookRollback(ItemStack source, ItemStack result)` | spec 9.1: result gets the source's progress rolled back one stage, same relative position; marks an unmarked source; `false` and untouched result if source or result is not perishable or the source is rotten. No furnace-output merge |
-| `boolean averageWithRollback(List<ItemStack>, ItemStack result)` | average followed by rollback (spec 9.3), the average read as a share of the **result's** lifetime and thresholds; `false` if the result is not perishable or the average is already `1000`+ |
+| `int averageProgress(List<ItemStack>)` | average over perishable stacks, each counted once, rounded down; `0` if none. Read-only |
+| `boolean applyCookRollback(ItemStack source, ItemStack result)` | result gets the source's progress rolled back one stage, same relative position; marks an unmarked source; `false` and untouched result if source or result is not perishable or the source is rotten. No furnace-output merge |
+| `boolean averageWithRollback(List<ItemStack>, ItemStack result)` | average followed by rollback, the average read as a share of the **result's** lifetime and thresholds; `false` if the result is not perishable or the average is already `1000`+ |
 
 ## Contributing
 
-One change per pull request, `./gradlew build` green before pushing (CI runs the same). Config files in `src/main/resources/` use English keys and comments; texts for players are Russian MiniMessage. If you add a config example to this README, make sure it loads: copy it into a plugin folder or a test and check that `ConfigLoader` reports no issues.
+One change per pull request, `./gradlew build` green before pushing (CI runs the same). Config files in `src/main/resources/` use English keys and comments; player-facing texts are English MiniMessage. If you add a config example to this README, make sure it loads: copy it into a plugin folder or a test and check that `ConfigLoader` reports no issues.

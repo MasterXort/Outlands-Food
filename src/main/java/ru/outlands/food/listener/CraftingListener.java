@@ -10,7 +10,7 @@ import org.bukkit.inventory.ItemStack;
 import ru.outlands.food.service.CraftingService;
 
 /**
- * Crafting (spec 9.2).
+ * Crafting.
  *
  * <ul>
  *   <li>{@link PrepareItemCraftEvent}: the result in the grid gets the averaged mark. The game recomputes the result
@@ -18,9 +18,6 @@ import ru.outlands.food.service.CraftingService;
  *   <li>{@link CraftItemEvent}: a safety net. If the result being taken is not the marked one (the preview was
  *       missed or the batch changed meanwhile), it is replaced by the marked one.
  * </ul>
- *
- * <p>[VERIFY on a server] that {@code CraftingInventory.setResult} in the prepare event and {@code setCurrentItem} in
- * the craft event reach the stack that the player takes, also for shift-click (see {@code HANDOFF-food.md}).
  */
 public final class CraftingListener implements Listener {
 

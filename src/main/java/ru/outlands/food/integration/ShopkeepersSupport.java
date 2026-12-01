@@ -25,7 +25,7 @@ import ru.outlands.food.command.Messages;
 import ru.outlands.food.service.StripService;
 
 /**
- * Keeps the trade templates of Shopkeepers clean and lets player shops sell food from their chests (spec 10).
+ * Keeps the trade templates of Shopkeepers clean and lets player shops sell food from their chests.
  *
  * <p>A template that carries our mark (batch time, rate, shown stage in {@code custom_data}, our lore line) only
  * matches food with exactly the same mark: Shopkeepers leaves the comparison to vanilla trading, which requires every

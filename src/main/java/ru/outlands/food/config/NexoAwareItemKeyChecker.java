@@ -4,7 +4,7 @@ import java.util.function.Predicate;
 import ru.outlands.food.config.model.ItemKey;
 
 /**
- * Item key checker with Nexo support (spec 11.3). Vanilla keys go to the delegate. Nexo keys are
+ * Item key checker with Nexo support. Vanilla keys go to the delegate. Nexo keys are
  * {@link ItemExistence#UNKNOWN} until {@link #markLoaded()} (called on {@code NexoItemsLoadedEvent}); after that the
  * Nexo item registry is asked on every check, so a repeat of the event ({@code /nexo reload}) sees the new item set.
  *

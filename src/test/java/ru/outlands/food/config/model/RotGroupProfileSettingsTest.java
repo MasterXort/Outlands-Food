@@ -73,7 +73,7 @@ class RotGroupProfileSettingsTest {
     }
 
     @Test
-    void settingsDefaultsMatchTheSpec() {
+    void settingsDefaultsAreTheDocumentedOnes() {
         Settings d = Settings.defaults();
         assertEquals(Duration.ofMinutes(30), d.batch());
         assertEquals(Duration.ofSeconds(60), d.scanInterval());

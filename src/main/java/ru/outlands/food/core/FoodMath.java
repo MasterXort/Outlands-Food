@@ -8,7 +8,7 @@ import java.util.Map;
 import ru.outlands.food.config.model.StageEffect;
 
 /**
- * Arithmetic of the food components (spec 7.1), with no Bukkit types so it can be unit-tested.
+ * Arithmetic of the food components, with no Bukkit types so it can be unit-tested.
  * Base values always come from the item prototype, never from the stack in hand.
  */
 public final class FoodMath {

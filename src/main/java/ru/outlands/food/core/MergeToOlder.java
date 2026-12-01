@@ -1,7 +1,7 @@
 package ru.outlands.food.core;
 
 /**
- * "Merge to the older" for stacks that have to share one mark, e.g. a furnace output slot (spec 9.1).
+ * "Merge to the older" for stacks that have to share one mark, e.g. a furnace output slot.
  */
 public final class MergeToOlder {
 

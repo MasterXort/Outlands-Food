@@ -3,7 +3,7 @@ package ru.outlands.food.preservation;
 import org.bukkit.inventory.Inventory;
 
 /**
- * Tells how fast food spoils in a place (spec 3.2). Fridges, cellars and ice plug in here later.
+ * Tells how fast food spoils in a place. Fridges, cellars and ice plug in here later.
  */
 public interface PreservationProvider {
 

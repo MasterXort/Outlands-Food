@@ -15,18 +15,15 @@ import ru.outlands.food.service.SpoilService;
 import ru.outlands.food.service.StackSlot;
 
 /**
- * Eating (spec 5.1, 7.2).
+ * Eating.
  *
  * <ul>
  *   <li>Right click with food: the stack in hand is inspected <em>before</em> the use starts, so its components
  *       already match its stage when the game reads them. This is what normally makes the eaten values current.
  *   <li>{@link PlayerItemConsumeEvent}: the eaten stack is inspected once more. Rotten food is not eaten and turns
- *       into rot (stage 6). If the stage moved during the eating animation, the refreshed copy replaces the item
+ *       into rot. If the stage moved during the eating animation, the refreshed copy replaces the item
  *       of the event.
  * </ul>
- *
- * <p>[VERIFY on a server] that components written onto the event's item are the ones the game applies, and what
- * happens to the stack in hand after {@code setItem}: see {@code HANDOFF-food.md}.
  */
 public final class ConsumeListener implements Listener {
 

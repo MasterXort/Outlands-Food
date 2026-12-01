@@ -28,10 +28,10 @@ import ru.outlands.food.core.TagState;
 import ru.outlands.food.preservation.PreservationProvider;
 
 /**
- * {@code inspect} (spec 5): marks an item, corrects its rate, finds its stage and keeps the lore line in step.
+ * {@code inspect}: marks an item, corrects its rate, finds its stage and keeps the lore line in step.
  * The decisions are made by {@link InspectPlanner}; this class only reads and writes the item.
  *
- * <p>The food components of a stage (stage 5) and the rot conversion (stage 6, needs a {@link StackSlot}) are called
+ * <p>The food components of a stage and the rot conversion (needs a {@link StackSlot}) are called
  * through {@link StageHooks}.
  * {@code now} always comes from the {@link SpoilClock} of the loaded config, the only place where the debug time
  * scale is applied.
@@ -60,7 +60,7 @@ public final class SpoilService {
      * @param config       loaded config
      * @param identity     finds the item key of a stack
      * @param preservation rate of a place
-     * @param hooks        extension points of later stages, {@link StageHooks#NONE} for none
+     * @param hooks        extension points, {@link StageHooks#NONE} for none
      * @param logger       plugin logger
      */
     public SpoilService(Plugin plugin, FoodConfig config, ItemIdentity identity,
@@ -101,7 +101,7 @@ public final class SpoilService {
 
     /**
      * Like {@link #inspect(ItemStack, Inventory)}, but also does what the outcome calls for with the slot: a changed
-     * stack is put back, and rotten food is replaced by rot (spec 8, through {@link StageHooks#onRotten}). If the rot
+     * stack is put back, and rotten food is replaced by rot. If the rot
      * cannot be built the food stays, and is put back if its mark was written.
      *
      * @param slot  where the stack lies; read once, written at most once
@@ -172,7 +172,7 @@ public final class SpoilService {
     }
 
     /**
-     * An item as a crafting ingredient (spec 9.2). Read-only: the stack is not marked. Without a profile it is
+     * An item as a crafting ingredient. Read-only: the stack is not marked. Without a profile it is
      * inedible; with a profile but no usable mark it is fresh (0).
      */
     public Ingredient ingredientOf(ItemStack item) {
@@ -285,7 +285,7 @@ public final class SpoilService {
     }
 
     /**
-     * The stage an item's mark says is shown on it (spec 3.4 {@code shown_stage}). Read-only: nothing is marked,
+     * The stage an item's mark says is shown on it. Read-only: nothing is marked,
      * settled or rewritten.
      *
      * @param item any stack

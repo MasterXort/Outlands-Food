@@ -13,7 +13,7 @@ import ru.outlands.food.service.ItemKeyFactory;
 import ru.outlands.food.service.NexoItemKeyFactory;
 
 /**
- * The one entry to Nexo (spec 13.1): item ids, prototypes for food components, item factory and key checking.
+ * The one entry to Nexo: item ids, prototypes for food components, item factory and key checking.
  *
  * <p>Uses Nexo classes everywhere, so it is created only when the Nexo plugin is enabled. The rest of the plugin
  * sees plain interfaces ({@link NexoIdResolver}, {@link ItemKeyFactory}, {@link ItemKeyChecker}). Thin by design:
@@ -52,7 +52,7 @@ public final class NexoSupport {
     }
 
     /**
-     * Prototype lookup for food components (spec 7.1): a Nexo item's base values come from
+     * Prototype lookup for food components: a Nexo item's base values come from
      * {@code NexoItems.itemFromId(id).build()}, never from the stack in hand. A Nexo item whose id no longer exists
      * gets an empty prototype (the applier leaves it alone); other items go to {@code vanilla}.
      *

@@ -15,7 +15,7 @@ import ru.outlands.food.config.model.Stage;
 import ru.outlands.food.config.model.StagePreset;
 
 /**
- * The stage line at the end of an item's lore (spec 6). Our lines are recognised by their plain text, so any lore the
+ * The stage line at the end of an item's lore. Our lines are recognised by their plain text, so any lore the
  * item has by itself, including Nexo lore, is never touched.
  */
 public final class DisplayRenderer {

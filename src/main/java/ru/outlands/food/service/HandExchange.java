@@ -7,7 +7,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
-/** Takes one item out of a player's hand and gives something back (rot emptying and composting, spec 8). */
+/** Takes one item out of a player's hand and gives something back (rot emptying and composting). */
 public final class HandExchange {
 
     private HandExchange() {

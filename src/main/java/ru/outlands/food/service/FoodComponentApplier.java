@@ -19,7 +19,7 @@ import ru.outlands.food.core.EffectGroup;
 import ru.outlands.food.core.FoodMath;
 
 /**
- * Writes the {@code food} and {@code consumable} components of a spoilage stage onto an item (spec 7.1), so the
+ * Writes the {@code food} and {@code consumable} components of a spoilage stage onto an item, so the
  * game itself applies the right nutrition, saturation and effects when the item is eaten.
  *
  * <p>This is the only class that touches Paper's (experimental) Data Component API for food. Base values always

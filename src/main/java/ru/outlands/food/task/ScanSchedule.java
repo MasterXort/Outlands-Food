@@ -5,7 +5,7 @@ import java.util.UUID;
 
 /**
  * Spreads the periodic inventory scan over the interval: every player gets a fixed tick inside it, so the players are
- * not all processed in the same tick (spec 5.1).
+ * not all processed in the same tick.
  */
 public final class ScanSchedule {
 

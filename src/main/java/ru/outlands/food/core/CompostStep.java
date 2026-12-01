@@ -1,7 +1,7 @@
 package ru.outlands.food.core;
 
 /**
- * One manual composting step (spec 8): what a composter does with one rot item.
+ * One manual composting step: what a composter does with one rot item.
  *
  * <p>Mirrors the vanilla composter: levels 0..6 accept an item (the item is used up whether or not the level rises),
  * levels 7 and 8 accept nothing.

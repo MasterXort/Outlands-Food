@@ -14,14 +14,12 @@ import ru.outlands.food.service.FoodComponentApplier;
 import ru.outlands.food.service.SpoilService;
 
 /**
- * Fallback for spec 7.2: if the game turns out NOT to apply the components written onto the eaten item, this sets
+ * Fallback: if the game turns out NOT to apply the components written onto the eaten item, this sets
  * the nutrition and saturation of the item's stage by hand when the player eats it.
  *
  * <p>Off by default; the plugin registers it only when the switch in {@code OutlandsFoodPlugin} is on. It sets
  * absolute values (food level before + nutrition of the stage), so it gives the same result when the components
  * were applied already. Effects are not handled here: they only work through the consumable component.
- *
- * <p>[VERIFY on a server] whether this is needed at all.
  */
 public final class FoodLevelFallbackListener implements Listener {
 

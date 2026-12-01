@@ -1,46 +1,46 @@
-# Outlands-Food messages. Keys are English, texts are Russian, format is MiniMessage:
+# Outlands-Food messages. Keys and texts are English, format is MiniMessage:
 # https://docs.advntr.dev/minimessage/format.html
 # Words in <angle brackets> that are not colors (<profile>, <percent>, ...) are filled in by the plugin:
 # keep their names, but you may move or drop them. A text is one line or a list of lines.
 # A key missing from this file falls back to the text shipped in the jar (the plugin logs which ones).
 
 reload:
-  success: "<green>Конфиги перечитаны. Профилей: <white><profiles></white>, предупреждений: <white><warnings></white>."
-  with_errors: "<yellow>Конфиги перечитаны с ошибками. Профилей: <white><profiles></white>, ошибок: <red><errors></red>. Подробности в консоли."
+  success: "<green>Configs reloaded. Profiles: <white><profiles></white>, warnings: <white><warnings></white>."
+  with_errors: "<yellow>Configs reloaded with errors. Profiles: <white><profiles></white>, errors: <red><errors></red>. See the console for details."
 
 info:
   marked:
-    - "<gold>Outlands-Food: предмет в руке"
-    - "<gray>Профиль: <white><profile>"
-    - "<gray>Стадия: <stage>"
-    - "<gray>Порча: <white><percent>"
+    - "<gold>Outlands-Food: held item"
+    - "<gray>Profile: <white><profile>"
+    - "<gray>Stage: <stage>"
+    - "<gray>Spoilage: <white><percent>"
     - "<gray>rate: <white><rate>"
     - "<gray>anchor: <white><anchor>"
   unmarked:
-    - "<gold>Outlands-Food: предмет в руке"
-    - "<gray>Профиль: <white><profile>"
-    - "<gray>Стадия: <stage>"
-    - "<gray>Метки нет: еда считается свежей, метка появится при первом осмотре."
+    - "<gold>Outlands-Food: held item"
+    - "<gray>Profile: <white><profile>"
+    - "<gray>Stage: <stage>"
+    - "<gray>No mark: the food counts as fresh, a mark is added on the first inspection."
   corrupt:
-    - "<gold>Outlands-Food: предмет в руке"
-    - "<gray>Профиль: <white><profile>"
-    - "<gray>Стадия: <stage>"
-    - "<yellow>Метка повреждена: при первом осмотре еда получит новую (свежую) метку."
+    - "<gold>Outlands-Food: held item"
+    - "<gray>Profile: <white><profile>"
+    - "<gray>Stage: <stage>"
+    - "<yellow>The mark is corrupt: the food gets a new (fresh) mark on the first inspection."
   unreadable:
-    - "<gold>Outlands-Food: предмет в руке"
-    - "<gray>Профиль: <white><profile>"
-    - "<yellow>Метка записана более новой версии плагина (data_version <version>), прочитать её нельзя."
-  rotten_stage: "<red>гниль"
+    - "<gold>Outlands-Food: held item"
+    - "<gray>Profile: <white><profile>"
+    - "<yellow>The mark was written by a newer plugin version (data_version <version>) and cannot be read."
+  rotten_stage: "<red>rotten"
 
 set:
-  done: "<green>Порча выставлена: <white><percent></white>, стадия: <stage><green>. <gray>Запрошено: <requested>, возраст округляется по партии вниз."
-  done_rotten: "<green>Порча выставлена: <white>100%</white>. <gray>Запрошено: <requested>. Стак превратится в гниль при ближайшем осмотре."
+  done: "<green>Spoilage set: <white><percent></white>, stage: <stage><green>. <gray>Requested: <requested>, the age is rounded down to the batch."
+  done_rotten: "<green>Spoilage set: <white>100%</white>. <gray>Requested: <requested>. The stack turns into rot on the next inspection."
 
 shopkeepers:
-  refused: "<red>Магазин не принимает эту еду: она слишком испортилась (<white><stage></white>)."
+  refused: "<red>The shop does not accept this food: it has spoiled too much (<white><stage></white>)."
 
 errors:
-  no_permission: "<red>Нет прав на эту команду."
-  player_only: "<red>Команда действует на предмет в руке, её может выполнить только игрок."
-  not_food: "<red>В руке не еда, которая портится: у предмета нет профиля порчи."
-  bad_argument: "<red>Неверная стадия или процент: <white><input></white>. <gray>Стадии профиля: <white><stages></white>. Процент: от 0 до 100, например 8.3%."
+  no_permission: "<red>You do not have permission for this command."
+  player_only: "<red>This command works on the held item, so only a player can run it."
+  not_food: "<red>The held item is not perishable food: it has no spoilage profile."
+  bad_argument: "<red>Invalid stage or percent: <white><input></white>. <gray>Stages of the profile: <white><stages></white>. Percent: 0 to 100, for example 8.3%."

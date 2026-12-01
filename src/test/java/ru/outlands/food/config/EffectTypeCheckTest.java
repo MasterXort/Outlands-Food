@@ -11,7 +11,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** A typo in an effect {@code type} of {@code stages.yml} is a load error (spec 7.1, moved here from stage 2). */
+/** A typo in an effect {@code type} of {@code stages.yml} is a load error. */
 class EffectTypeCheckTest {
 
     private static final String STAGES = """

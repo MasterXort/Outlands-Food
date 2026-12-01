@@ -10,7 +10,7 @@ import ru.outlands.food.core.Ingredient;
 import ru.outlands.food.core.SpoilData;
 
 /**
- * Crafting (spec 9.2): the result gets the average progress of the edible ingredients. The decision is made by
+ * Crafting: the result gets the average progress of the edible ingredients. The decision is made by
  * {@link CraftPlanner}; this class reads the grid and writes the result.
  */
 public final class CraftingService {

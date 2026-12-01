@@ -4,7 +4,7 @@ import ru.outlands.food.core.SpoilData;
 import ru.outlands.food.core.SpoilMath;
 
 /**
- * What {@link SpoilService} has to do with an item after looking at it (spec 5).
+ * What {@link SpoilService} has to do with an item after looking at it.
  *
  * @param change         what happened to the mark
  * @param data           the mark to store ({@code null} only for {@link Change#SKIPPED}); already carries the new

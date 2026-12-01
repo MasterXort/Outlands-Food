@@ -17,7 +17,7 @@ import ru.outlands.food.config.model.ItemKey;
 import ru.outlands.food.config.model.LogLevel;
 import ru.outlands.food.config.model.Profile;
 
-/** The configs shipped in the jar (spec section 11) must load cleanly. */
+/** The configs shipped in the jar must load cleanly. */
 class DefaultConfigsTest {
 
     @TempDir
@@ -74,7 +74,7 @@ class DefaultConfigsTest {
     }
 
     @Test
-    void defaultSettingsMatchTheSpec() {
+    void defaultSettingsAreTheDocumentedOnes() {
         var s = load(ItemKeyChecker.formatOnly()).config().settings();
         assertEquals(java.time.Duration.ofMinutes(30), s.batch());
         assertEquals(java.time.Duration.ofSeconds(60), s.scanInterval());

@@ -16,7 +16,7 @@ import ru.outlands.food.config.model.RotGroup;
 import ru.outlands.food.core.StackSplit;
 
 /**
- * Turns rotten food into the rot item of its group, 1 to 1 (spec 8).
+ * Turns rotten food into the rot item of its group, 1 to 1.
  *
  * <p>The rot item is built by the {@link ItemKeyFactory}. If it cannot be built (a {@code nexo:} key before the Nexo
  * stage, or a missing item), {@link #FALLBACK_ITEM} is used instead, so food never stays uneatable-and-stuck; a warning
@@ -27,7 +27,7 @@ import ru.outlands.food.core.StackSplit;
  */
 public final class RotService {
 
-    /** Used when the group's rot item cannot be built. Owner decision of stage 6. */
+    /** Used when the group's rot item cannot be built. */
     public static final ItemKey FALLBACK_ITEM = new ItemKey(ItemKey.Namespace.MINECRAFT, "rotten_flesh");
 
     private final ItemKeyFactory factory;

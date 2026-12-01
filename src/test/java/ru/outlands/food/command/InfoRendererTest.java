@@ -14,8 +14,8 @@ class InfoRendererTest {
     private static final PlainTextComponentSerializer PLAIN = PlainTextComponentSerializer.plainText();
     private static final Messages MESSAGES = MessagesTest.shipped();
     private static final List<Stage> STAGES = List.of(
-            new Stage("fresh", 83, "<!italic><green>Свежее", 1.0, 1.0, List.of()),
-            new Stage("stale", 750, "<!italic><yellow>Полежавшее", 1.0, 1.0, List.of()));
+            new Stage("fresh", 83, "<!italic><green>Fresh", 1.0, 1.0, List.of()),
+            new Stage("stale", 750, "<!italic><yellow>Stale", 1.0, 1.0, List.of()));
 
     private static String text(ItemInfo info) {
         return String.join("\n", InfoRenderer.render(info, STAGES, MESSAGES).stream().map(PLAIN::serialize).toList());
@@ -26,7 +26,7 @@ class InfoRendererTest {
         String text = text(new ItemInfo.Marked("bread", 500, java.util.Optional.of(new StageInfo("stale", 1, 83, 750)),
                 1.0, 123456789L));
         assertTrue(text.contains("bread"), text);
-        assertTrue(text.contains("Полежавшее"), text);
+        assertTrue(text.contains("Stale"), text);
         assertTrue(text.contains("50.0%"), text);
         assertTrue(text.contains("1.0"), text);
         assertTrue(text.contains("123456789"), text);
@@ -35,7 +35,7 @@ class InfoRendererTest {
     @Test
     void rottenFoodShowsTheRotTextInsteadOfAStageAndCapsThePercent() {
         String text = text(new ItemInfo.Marked("bread", 1234, java.util.Optional.empty(), 1.0, 1L));
-        assertTrue(text.contains("гниль"), text);
+        assertTrue(text.contains("rotten"), text);
         assertTrue(text.contains("100.0%"), text);
         assertTrue(!text.contains("123.4%"), text);
     }
@@ -44,14 +44,14 @@ class InfoRendererTest {
     void anUnmarkedItemSaysThereIsNoMarkYet() {
         String text = text(new ItemInfo.Unmarked("bread", new StageInfo("fresh", 0, 0, 83), false));
         assertTrue(text.contains("bread"), text);
-        assertTrue(text.contains("Свежее"), text);
-        assertTrue(text.contains("Метки нет"), text);
+        assertTrue(text.contains("Fresh"), text);
+        assertTrue(text.contains("No mark"), text);
     }
 
     @Test
     void aCorruptMarkIsSaidToBeDamaged() {
         String text = text(new ItemInfo.Unmarked("bread", new StageInfo("fresh", 0, 0, 83), true));
-        assertTrue(text.contains("повреждена"), text);
+        assertTrue(text.contains("corrupt"), text);
     }
 
     @Test
@@ -59,7 +59,7 @@ class InfoRendererTest {
         String text = text(new ItemInfo.Unreadable("bread", 2));
         assertTrue(text.contains("bread"), text);
         assertTrue(text.contains("2"), text);
-        assertTrue(text.contains("новой версии"), text);
+        assertTrue(text.contains("newer plugin version"), text);
     }
 
     @Test

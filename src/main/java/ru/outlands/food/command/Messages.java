@@ -11,7 +11,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.configuration.ConfigurationSection;
 
 /**
- * The texts of {@code messages.yml} (spec 11.8): English keys, MiniMessage values. A value is one line or a list of
+ * The texts of {@code messages.yml}: English keys, MiniMessage values. A value is one line or a list of
  * lines; nested sections are addressed with a dot ({@code errors.not_food}).
  *
  * <p>A key that is missing from the admin's file falls back to the text shipped in the jar, so a newer plugin version

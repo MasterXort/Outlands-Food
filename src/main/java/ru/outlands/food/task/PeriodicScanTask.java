@@ -5,7 +5,7 @@ import org.bukkit.entity.Player;
 import ru.outlands.food.service.PlayerScanner;
 
 /**
- * Re-checks the inventories of online players every {@code settings.scan_interval} (spec 5.1). It runs every tick, but
+ * Re-checks the inventories of online players every {@code settings.scan_interval}. It runs every tick, but
  * each player is only processed on their own tick of the interval ({@link ScanSchedule}), so the load is spread out.
  */
 public final class PeriodicScanTask implements Runnable {

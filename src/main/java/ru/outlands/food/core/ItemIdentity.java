@@ -5,7 +5,7 @@ import ru.outlands.food.config.model.ItemKey;
 import ru.outlands.food.integration.NexoIdResolver;
 
 /**
- * Item key of an item stack (spec 4): {@code nexo:<id>} for a Nexo item, otherwise {@code minecraft:<material>}.
+ * Item key of an item stack: {@code nexo:<id>} for a Nexo item, otherwise {@code minecraft:<material>}.
  *
  * <p>A Nexo item is never reported under its base material, so it cannot pick up the profile of that material.
  */

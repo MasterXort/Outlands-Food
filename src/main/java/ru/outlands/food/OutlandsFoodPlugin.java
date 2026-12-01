@@ -71,8 +71,8 @@ import ru.outlands.food.task.ScanSchedule;
 public final class OutlandsFoodPlugin extends JavaPlugin {
 
     /**
-     * Spec 7.2 fallback: set nutrition and saturation by hand on eating. Off until a server test shows that the
-     * game does not apply the components written onto the item (see HANDOFF-food.md).
+     * Fallback: set nutrition and saturation by hand on eating. Off until a server test shows that the
+     * game does not apply the components written onto the item.
      */
     private static final boolean FOOD_LEVEL_FALLBACK = false;
 
@@ -210,11 +210,11 @@ public final class OutlandsFoodPlugin extends JavaPlugin {
     }
 
     /**
-     * {@code /outlands-food reload} (spec 14): reads every config and {@code messages.yml} again. Always on the main
+     * {@code /outlands-food reload}: reads every config and {@code messages.yml} again. Always on the main
      * thread (a command).
      *
      * <p>Stacks that already show their stage keep the food components of the OLD multipliers until their stage
-     * changes: no rewrite pass is made (owner decision, stage 10).
+     * changes: no rewrite pass is made.
      *
      * @return what was loaded, for the message to the admin
      */

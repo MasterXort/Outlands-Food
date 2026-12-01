@@ -6,13 +6,13 @@ import java.math.RoundingMode;
 import java.util.List;
 
 /**
- * Pure spoilage formulas (spec sections 3 and 9), no Bukkit.
+ * Pure spoilage formulas, no Bukkit.
  *
  * <p>Time values are epoch milliseconds. Progress is an integer permille (8.3% is 83) and is compared as an integer.
  * Every rounding goes in the direction "older": ages are rounded up, anchors down, so no formula can rejuvenate food.
  * Intermediate products that can overflow {@code long} are computed with {@link BigInteger}.
  *
- * <p>Rate contract: a rate that is not above 0 (frozen food is a later stage of the spec) gives age 0 here, so such
+ * <p>Rate contract: a rate that is not above 0 (frozen food is not implemented yet) gives age 0 here, so such
  * food does not age. Formulas that divide by a rate (settle, rollback target) require it to be positive. NaN and
  * infinite rates are rejected everywhere.
  */
@@ -124,7 +124,7 @@ public final class SpoilMath {
 
     /**
      * Anchor of a cooked result: the source rolled back by one stage, keeping its relative position inside the stage
-     * (spec 9.1).
+     *.
      *
      * <p>The source stage index {@code i} maps to the result stage {@code min(i - 1, resultStageCount - 1)}. A source in
      * its first stage is not rolled back: the result keeps the source's progress. All fractions are exact; only the

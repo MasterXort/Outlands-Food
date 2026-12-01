@@ -6,7 +6,7 @@ import org.bukkit.inventory.PlayerInventory;
 
 /**
  * Inspects everything a player holds: the whole inventory, the offhand, the cursor and the container the player has
- * open (spec 5.1), where the policy allows it.
+ * open, where the policy allows it.
  */
 public final class PlayerScanner {
 

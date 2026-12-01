@@ -51,7 +51,7 @@ public record Settings(Duration batch, Duration scanInterval, double timeScale, 
         return timeScale;
     }
 
-    /** Defaults from the spec: batch 30m, scan interval 60s, time scale 1.0, log level info. */
+    /** Defaults: batch 30m, scan interval 60s, time scale 1.0, log level info. */
     public static Settings defaults() {
         return new Settings(Duration.ofMinutes(30), Duration.ofSeconds(60), 1.0, LogLevel.INFO);
     }

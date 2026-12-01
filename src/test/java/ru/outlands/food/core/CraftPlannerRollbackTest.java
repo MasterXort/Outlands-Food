@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/** Average of several ingredients followed by a one-stage rollback (spec 9.3, API {@code averageWithRollback}). */
+/** Average of several ingredients followed by a one-stage rollback. */
 class CraftPlannerRollbackTest {
 
     private static final long HOUR = 3_600_000L;

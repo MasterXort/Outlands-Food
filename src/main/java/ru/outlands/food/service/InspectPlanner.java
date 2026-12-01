@@ -8,7 +8,7 @@ import ru.outlands.food.core.TagState;
 import ru.outlands.food.service.InspectPlan.Change;
 
 /**
- * The decision part of {@code inspect} (spec 5, steps 2-6), without Bukkit: mark, settle, stage, display.
+ * The decision part of {@code inspect}, without Bukkit: mark, settle, stage, display.
  */
 public final class InspectPlanner {
 

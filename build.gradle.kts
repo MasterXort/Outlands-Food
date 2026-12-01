@@ -28,7 +28,7 @@ dependencies {
         isTransitive = false
     }
 
-    // Shopkeepers API of our fork (the same jar the server runs). Not published to a repository: built in
+    // Shopkeepers API of a build that has StockItemPolicy. Not published to a repository: built in a sibling checkout
     // ../Outlands-Shopkeepers (./gradlew build), compileOnly because the plugin must also load without Shopkeepers.
     compileOnly(files("../Outlands-Shopkeepers/modules/api/build/libs/ShopkeepersAPI-2.28.1.jar"))
 

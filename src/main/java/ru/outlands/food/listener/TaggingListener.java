@@ -19,8 +19,8 @@ import ru.outlands.food.service.SpoilService;
 import ru.outlands.food.service.StackSlot;
 
 /**
- * Triggers of {@code inspect} (spec 5.1): pickup, clicks, drags, opening a container, changing the hotbar slot and
- * joining. Eating (stage 5) and the periodic scan ({@link ru.outlands.food.task.PeriodicScanTask}) are separate.
+ * Triggers of {@code inspect}: pickup, clicks, drags, opening a container, changing the hotbar slot and
+ * joining. Eating and the periodic scan ({@link ru.outlands.food.task.PeriodicScanTask}) are separate.
  *
  * <p>Only the player's own inventory and vanilla containers are touched ({@link InventoryPolicy}).
  */

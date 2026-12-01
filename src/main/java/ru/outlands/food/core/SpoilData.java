@@ -1,7 +1,7 @@
 package ru.outlands.food.core;
 
 /**
- * The spoilage mark of one item (spec 3.4).
+ * The spoilage mark of one item.
  *
  * @param profile    id of the profile the item spoils by
  * @param anchor     epoch ms, rounded down to the batch; the age is {@code rate * (now - anchor)}

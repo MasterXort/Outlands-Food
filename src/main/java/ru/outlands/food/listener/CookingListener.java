@@ -11,11 +11,8 @@ import org.bukkit.inventory.ItemStack;
 import ru.outlands.food.service.CookingService;
 
 /**
- * Cooking (spec 9.1). {@link FurnaceSmeltEvent} (furnace, smoker, blast furnace) is a {@link BlockCookEvent}, so one
+ * Cooking. {@link FurnaceSmeltEvent} (furnace, smoker, blast furnace) is a {@link BlockCookEvent}, so one
  * handler covers it and the campfire.
- *
- * <p>[VERIFY on a server] that the output stack read from the furnace is the live stack that the game merges the result
- * into (see {@code HANDOFF-food.md}): the older mark is written onto it in place, the slot is never replaced.
  */
 public final class CookingListener implements Listener {
 

@@ -19,7 +19,7 @@ import ru.outlands.food.config.model.StagePreset;
 
 /**
  * Loads and validates {@code config.yml}, {@code stages.yml}, {@code rot_groups.yml} and {@code profiles/*.yml}
- * (spec section 11).
+ *.
  *
  * <p>Loading never throws because of bad config content: an invalid entry is reported in
  * {@link ConfigLoadResult#issues()} and skipped, and everything else still loads. Profile files are read in file-name

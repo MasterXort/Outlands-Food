@@ -7,7 +7,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * Public Java API of Outlands-Food: the one point of integration for other plugins (spec 13.2), for example a
+ * Public Java API of Outlands-Food: the one point of integration for other plugins, for example a
  * cooking station that has to give its result the right freshness.
  *
  * <h2>Getting the API</h2>
@@ -44,7 +44,7 @@ import org.bukkit.inventory.ItemStack;
 public interface OutlandsFoodApi {
 
     /**
-     * Whether the item spoils: it has a spoilage profile (spec 4). Read-only.
+     * Whether the item spoils: it has a spoilage profile. Read-only.
      *
      * <p>Rotten food and food with an unreadable mark are still perishable. A Nexo item without a profile is not,
      * even if its base material is food.
@@ -106,7 +106,7 @@ public interface OutlandsFoodApi {
     InspectResult inspect(ItemStack item, Inventory place);
 
     /**
-     * Average progress of the perishable items (spec 9.2), the rule used for crafting. Read-only: nothing is marked.
+     * Average progress of the perishable items, the rule used for crafting. Read-only: nothing is marked.
      *
      * <p>Stacks that are {@code null}, empty or not perishable are ignored; each remaining stack counts once,
      * whatever its amount. A perishable stack without a mark counts as fresh ({@code 0}); a rotten one counts with
@@ -118,7 +118,7 @@ public interface OutlandsFoodApi {
     int averageProgress(List<ItemStack> ingredients);
 
     /**
-     * Cooking by rollback (spec 9.1): the result gets the source's spoilage rolled back by one stage, keeping its
+     * Cooking by rollback: the result gets the source's spoilage rolled back by one stage, keeping its
      * relative position inside the stage (mapped by stage number, so profiles with different lifetimes work). A
      * source in its first stage is not rolled back. The rate of the result is the rate of no particular place.
      *
@@ -135,7 +135,7 @@ public interface OutlandsFoodApi {
 
     /**
      * Average of several ingredients followed by the one-stage rollback: for stations that heat many ingredients at
-     * once (spec 9.3). Use {@link #averageProgress} alone for a station that does not heat.
+     * once. Use {@link #averageProgress} alone for a station that does not heat.
      *
      * <p>The ingredients may have different profiles, so the average is read as a share of the <em>result's</em>
      * lifetime and its stage and position inside the stage come from the result's own stage thresholds. The result

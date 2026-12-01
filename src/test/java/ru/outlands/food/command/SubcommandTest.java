@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class SubcommandTest {
 
     @Test
-    void literalsAreInTheOrderOfTheSpec() {
+    void literalsAreInTheDocumentedOrder() {
         assertEquals(List.of("reload", "info", "set"),
                 java.util.Arrays.stream(Subcommand.values()).map(Subcommand::literal).toList());
     }

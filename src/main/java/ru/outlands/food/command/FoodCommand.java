@@ -17,7 +17,7 @@ import ru.outlands.food.service.SpoilService;
 import ru.outlands.food.service.Spoilable;
 
 /**
- * The Brigadier tree of {@code /outlands-food} (spec 14): the root, no aliases, and the four subcommands
+ * The Brigadier tree of {@code /outlands-food}: the root, no aliases, and the four subcommands
  * {@link Subcommand}. Each literal {@code requires} its permission, so a sender neither sees nor can run a
  * subcommand they have no right to. Thin: everything that decides something lives in {@link CommandActions} and the
  * classes next to it.

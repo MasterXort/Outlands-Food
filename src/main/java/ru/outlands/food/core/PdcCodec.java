@@ -1,7 +1,7 @@
 package ru.outlands.food.core;
 
 /**
- * Reads and writes the item mark (spec 3.4) through a {@link TagView} / {@link TagStore}.
+ * Reads and writes the item mark through a {@link TagView} / {@link TagStore}.
  *
  * <p>{@link #KEY_FROZEN_AGE} is reserved for frozen food: it is never written, and an existing value is left alone.
  */

@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Mark of a crafted result (spec 9.2), without Bukkit.
+ * Mark of a crafted result, without Bukkit.
  */
 public final class CraftPlanner {
 
@@ -31,8 +31,8 @@ public final class CraftPlanner {
     }
 
     /**
-     * Average of the ingredients (spec 9.2) followed by the one-stage cooking rollback (spec 9.1), for a station
-     * that heats several ingredients at once (spec 9.3).
+     * Average of the ingredients followed by the one-stage cooking rollback, for a station
+     * that heats several ingredients at once.
      *
      * <p>The ingredients may have different profiles, so there is no single source curve: the average is read as a
      * share of the lifetime of the <em>result</em>, and its stage and position inside the stage are taken from the

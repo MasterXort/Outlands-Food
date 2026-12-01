@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * The subcommands of {@code /outlands-food} (spec 14). One place for the literal and the permission, so the command
+ * The subcommands of {@code /outlands-food}. One place for the literal and the permission, so the command
  * tree, the tab completion and {@code plugin.yml} cannot drift apart.
  */
 public enum Subcommand {
@@ -33,7 +33,7 @@ public enum Subcommand {
     }
 
     /**
-     * The subcommands a sender may use (spec 14: tab completion offers only these).
+     * The subcommands a sender may use.
      *
      * @param hasPermission tells whether the sender holds a permission node
      * @return the permitted subcommands in declaration order

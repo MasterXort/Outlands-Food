@@ -6,7 +6,7 @@ import ru.outlands.food.config.model.ItemKey;
  * Extension point: decides whether an item key refers to a real item.
  *
  * <p>The config loader only checks key <em>format</em> itself. Existence is delegated here, so the Nexo check can be
- * plugged in at stage 8: a Nexo-aware checker answers {@link ItemExistence#UNKNOWN} until
+ * plugged in later: a Nexo-aware checker answers {@link ItemExistence#UNKNOWN} until
  * {@code NexoItemsLoadedEvent} fires and real answers afterwards; the configs are then reloaded (the event repeats
  * on {@code /nexo reload}).
  */

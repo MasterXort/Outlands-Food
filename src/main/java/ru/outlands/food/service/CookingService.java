@@ -9,7 +9,7 @@ import ru.outlands.food.core.SpoilData;
 import ru.outlands.food.service.SpoilService.Examined;
 
 /**
- * Cooking (spec 9.1): the result of a furnace, smoker, blast furnace or campfire gets the source's mark rolled back by
+ * Cooking: the result of a furnace, smoker, blast furnace or campfire gets the source's mark rolled back by
  * one stage. The decisions are made by {@link CookPlanner} and {@link MergeToOlder}; this class reads and writes items.
  */
 public final class CookingService {
@@ -36,7 +36,7 @@ public final class CookingService {
      * Works out the result of one cooked item.
      *
      * <p>An unmarked source is marked first (fresh). A result without a profile (dried kelp) is returned as it is. A
-     * rotten source gives one rot item of its group instead of a result (spec 5 step 5). If the output slot holds
+     * rotten source gives one rot item of its group instead of a result. If the output slot holds
      * the same profile, the older of the two marks is stored on both (the slot's stack is edited in place).
      *
      * @param source the cooked item; marked in place

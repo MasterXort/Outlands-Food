@@ -93,7 +93,7 @@ final class StagePresetReader {
         String type = f.requireText("type");
         int level = f.requireInt("level");
         Duration duration = f.require("duration", DurationParser::parse);
-        // The spec says the chance is 100% for now ([TBD] in section 19), so an absent value means 1.0.
+        // An absent probability means the effect always applies (1.0).
         double probability = f.optionalNumber("probability").orElse(1.0);
         f.warnUnknownKeys();
         StageEffect effect = new StageEffect(type, level, duration, probability);

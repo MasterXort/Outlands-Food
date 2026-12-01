@@ -3,7 +3,7 @@ package ru.outlands.food.core;
 import java.util.Optional;
 
 /**
- * Mark of a cooked result (spec 9.1), without Bukkit.
+ * Mark of a cooked result, without Bukkit.
  */
 public final class CookPlanner {
 
@@ -20,7 +20,7 @@ public final class CookPlanner {
      * @param nowMs         spoilage time from the {@code SpoilClock}
      * @param resultRate    rate of the place where the result appears, finite and positive
      * @return the mark of the result without a shown stage, or empty if the source is already rotten (it turns into
-     *         rot instead of being cooked, spec 5 step 5)
+     *         rot instead of being cooked)
      * @throws IllegalArgumentException if the result rate is not finite and positive
      */
     public static Optional<SpoilData> plan(SpoilData source, SpoilCurve sourceCurve, String resultProfile,

@@ -8,7 +8,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 
 /**
- * Which inventories may be marked and updated (spec 5.2): the player's own and vanilla containers, meaning a block
+ * Which inventories may be marked and updated: the player's own and vanilla containers, meaning a block
  * container, a double chest or an entity with an inventory. Windows of other plugins (custom holders) and the trade
  * window are left alone, which also keeps Shopkeepers' trade templates clean.
  */

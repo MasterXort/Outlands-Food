@@ -62,7 +62,7 @@ final class RotGroupReader {
 
     /**
      * A missing vanilla item is a typo: the group is rejected. A missing Nexo item is only a warning: the group
-     * stays loaded and the rot item is substituted at runtime (owner decision, first-run review).
+     * stays loaded and the rot item is substituted at runtime.
      */
     private static void checkExisting(ItemKeyChecker checker, ItemKey key, String field, String id, Issues issues) {
         if (checker.check(key) != ItemExistence.MISSING) {

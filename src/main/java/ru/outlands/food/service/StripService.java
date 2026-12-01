@@ -10,7 +10,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * Takes everything this plugin added off an item (spec 14 {@code strip}): the PDC mark, the stage line of the lore and
+ * Takes everything this plugin added off an item: the PDC mark, the stage line of the lore and
  * the food components of the stage. Used by the Shopkeepers hook, to keep trade templates "clean".
  *
  * <p>Thin Bukkit code: the lore decision lives in {@link DisplayRenderer}.

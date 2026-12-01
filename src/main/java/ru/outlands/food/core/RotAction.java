@@ -1,6 +1,6 @@
 package ru.outlands.food.core;
 
-/** What a right click with a rot item does (spec 8). */
+/** What a right click with a rot item does. */
 public enum RotAction {
     /** Nothing: the click is left to the game. */
     NONE,

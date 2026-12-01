@@ -3,7 +3,7 @@ package ru.outlands.food.core;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Splits an amount into stacks of at most a maximum size (spec 8: rot stacks are limited by the rot item's stack size). */
+/** Splits an amount into stacks of at most a maximum size. */
 public final class StackSplit {
 
     private StackSplit() {

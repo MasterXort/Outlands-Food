@@ -7,7 +7,7 @@ import ru.outlands.food.config.model.Profile;
 import ru.outlands.food.config.model.Stage;
 
 /**
- * Extension points of {@link SpoilService#inspect}, filled in by later stages. Both default to doing nothing.
+ * Extension points of {@link SpoilService#inspect}. Both default to doing nothing.
  */
 public interface StageHooks {
 
@@ -16,13 +16,13 @@ public interface StageHooks {
 
     /**
      * Called after the lore of an item was rewritten for a stage: the place where the food components
-     * ({@code food}, {@code consumable}) of that stage are applied (spec 7.1, stage 5).
+     * ({@code food}, {@code consumable}) of that stage are applied.
      */
     default void onStageDisplayed(ItemStack item, Profile profile, Stage stage) {
     }
 
     /**
-     * Called when an item reached 100% spoilage and its slot is known (spec 8, stage 6). The food is still the food
+     * Called when an item reached 100% spoilage and its slot is known. The food is still the food
      * at this point.
      *
      * @param food    the rotten stack, not to be modified

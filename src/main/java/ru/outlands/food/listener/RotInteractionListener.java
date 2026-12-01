@@ -26,14 +26,11 @@ import ru.outlands.food.service.RotIndex;
 import ru.outlands.food.service.SpoilService;
 
 /**
- * Right click with a rot item (spec 8): {@code empty_into} (rot bowl -> bowl) and putting it into a composter.
+ * Right click with a rot item: {@code empty_into} (rot bowl -> bowl) and putting it into a composter.
  *
  * <p>Which of the two happens is {@link RotAction#choose}; this class only reads the click and moves items. A click
  * whose item use was denied earlier (the food in hand has just turned into rot, see {@link ConsumeListener}) is left
  * alone, so a fresh rot item does not act on the click that created it.
- *
- * <p>[VERIFY on a server] the composter effect, the level change through {@link Levelled}, and that cancelling the
- * click stops the vanilla composter from also taking the item.
  */
 public final class RotInteractionListener implements Listener {
 

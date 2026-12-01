@@ -6,7 +6,7 @@ import java.util.Locale;
 import java.util.Optional;
 import ru.outlands.food.service.Spoilable;
 
-/** Tab completion candidates of {@code /outlands-food} (spec 14), without Bukkit. */
+/** Tab completion candidates of {@code /outlands-food}, without Bukkit. */
 public final class Completions {
 
     private static final List<String> PERCENTS = List.of("0%", "50%", "100%");

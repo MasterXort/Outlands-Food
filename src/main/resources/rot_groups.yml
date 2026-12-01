@@ -1,18 +1,18 @@
 # Rot groups: many food profiles rot into one shared item.
 # empty_into: right-click gives this item back (e.g. bowl)
 # compostable: can be put into a composter by hand
-# The nexo:* ids below are placeholders [PROPOSED]: create these (inedible) items in Nexo.
+# The nexo:* ids below are placeholders: create these (inedible) items in Nexo, or point "item" at any other item.
 groups:
-  rotten_bowl:            # soups and stews -> "миска с гнильём"
+  rotten_bowl:            # soups and stews -> a bowl of rot
     item: "nexo:rotten_bowl"
     empty_into: "minecraft:bowl"
     compostable: true
-    compost_chance: 0.65  # [PROPOSED]
-  rotten_produce:         # fruits and vegetables -> "гнилые плоды"
+    compost_chance: 0.65  # example value
+  rotten_produce:         # fruits and vegetables -> rotten produce
     item: "nexo:rotten_produce"
     compostable: true
-    compost_chance: 0.65  # [PROPOSED]
-  rotten_scraps:          # bread, baked goods, meat, fish -> "гнилушки"
+    compost_chance: 0.65  # example value
+  rotten_scraps:          # bread, baked goods, meat, fish -> rotten scraps
     item: "nexo:rotten_scraps"
     compostable: true
-    compost_chance: 0.65  # [PROPOSED]
+    compost_chance: 0.65  # example value

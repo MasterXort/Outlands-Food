@@ -6,3 +6,4 @@ run/
 .vscode/
 # local working notes, not published
 HANDOFF-food.md
+TASK-*.md

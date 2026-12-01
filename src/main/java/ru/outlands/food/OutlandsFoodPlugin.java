@@ -11,7 +11,9 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.plugin.ServicePriority;
@@ -31,6 +33,7 @@ import ru.outlands.food.config.ItemKeyChecker;
 import ru.outlands.food.config.model.Settings;
 import ru.outlands.food.core.ItemIdentity;
 import ru.outlands.food.integration.NexoIdResolver;
+import ru.outlands.food.integration.FoodStockPolicy;
 import ru.outlands.food.integration.NexoSupport;
 import ru.outlands.food.integration.ShopkeepersSupport;
 import ru.outlands.food.listener.ConsumeListener;
@@ -81,6 +84,8 @@ public final class OutlandsFoodPlugin extends JavaPlugin {
     private BukkitTask scanTask;
     /** Replaced as a whole by {@code reload}; the command reads it through a supplier. */
     private volatile Messages messages;
+    /** Takes the stock policy back from Shopkeepers; {@code null} without Shopkeepers. */
+    private Runnable shopkeepersStop;
 
     @Override
     public void onEnable() {
@@ -135,6 +140,14 @@ public final class OutlandsFoodPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (shopkeepersStop != null) {
+            try {
+                shopkeepersStop.run();
+            } catch (RuntimeException | LinkageError e) {
+                getLogger().warning("Cannot take the stock policy back from Shopkeepers: " + e);
+            }
+            shopkeepersStop = null;
+        }
         getServer().getServicesManager().unregisterAll(this);
         getLogger().info("Outlands-Food disabled");
     }
@@ -148,9 +161,13 @@ public final class OutlandsFoodPlugin extends JavaPlugin {
             return;
         }
         try {
-            new ShopkeepersSupport(this, stripper, api, () -> service.config().settings().refuseStages(),
-                    () -> messages).start();
-            getLogger().info("Shopkeepers found: trade templates are kept free of freshness marks");
+            Supplier<Set<String>> refused = () -> service.config().settings().refuseStages();
+            ShopkeepersSupport support = new ShopkeepersSupport(this, stripper,
+                    new FoodStockPolicy(stripper, service, api, refused), refused, () -> messages);
+            support.start();
+            shopkeepersStop = support::stop;
+            getLogger().info("Shopkeepers found: trade templates are kept free of freshness marks, "
+                    + "player shops sell food from chests oldest first");
         } catch (LinkageError e) {
             getLogger().severe("Shopkeepers is enabled, but its API does not match what this plugin was built against ("
                     + e + "). Trade templates are NOT cleaned: Shopkeepers shops may refuse food of another batch.");

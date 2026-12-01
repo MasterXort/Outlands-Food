@@ -6,6 +6,9 @@ import com.nisovin.shopkeepers.api.events.ShopkeeperTradeEvent;
 import com.nisovin.shopkeepers.api.events.UpdateItemEvent;
 import com.nisovin.shopkeepers.api.shopkeeper.Shopkeeper;
 import com.nisovin.shopkeepers.api.shopkeeper.TradingRecipe;
+import com.nisovin.shopkeepers.api.shopkeeper.player.PlayerShopkeeper;
+import com.nisovin.shopkeepers.api.shopkeeper.player.sell.SellingPlayerShopkeeper;
+import com.nisovin.shopkeepers.api.shopkeeper.player.trade.TradingPlayerShopkeeper;
 import com.nisovin.shopkeepers.api.util.UnmodifiableItemStack;
 import java.util.Optional;
 import java.util.Set;
@@ -13,18 +16,16 @@ import java.util.function.Supplier;
 import java.util.stream.Stream;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
-import ru.outlands.food.api.OutlandsFoodApi;
-import ru.outlands.food.api.StageInfo;
 import ru.outlands.food.command.MessageKeys;
 import ru.outlands.food.command.Messages;
-import ru.outlands.food.core.TradeStagePolicy;
 import ru.outlands.food.service.StripService;
 
 /**
- * Keeps the trade templates of Shopkeepers clean (spec 10).
+ * Keeps the trade templates of Shopkeepers clean and lets player shops sell food from their chests (spec 10).
  *
  * <p>A template that carries our mark (batch time, rate, shown stage in {@code custom_data}, our lore line) only
  * matches food with exactly the same mark: Shopkeepers leaves the comparison to vanilla trading, which requires every
@@ -36,13 +37,18 @@ import ru.outlands.food.service.StripService;
  * the trade is cancelled and the player is told why. With clean templates every food of the right item would
  * otherwise be bought at the price of fresh.
  *
+ * <p>Food in the stock chest of a player shop carries our mark, so it would never equal the clean template. The
+ * {@link FoodStockPolicy} registered here tells the shop which stacks are stock (the same item, not of a refused stage)
+ * and hands them out oldest first. The buyer gets a copy of the oldest stack that was used, with its mark, not the
+ * clean template (so the age of the stock is carried over).
+ *
  * <p>Uses Shopkeepers classes everywhere, so it is created only when the Shopkeepers plugin is enabled.
  */
 public final class ShopkeepersSupport implements Listener {
 
     private final Plugin plugin;
     private final StripService stripper;
-    private final OutlandsFoodApi api;
+    private final FoodStockPolicy stockPolicy;
     private final Supplier<Set<String>> refusedStages;
     private final Supplier<Messages> messages;
 
@@ -52,24 +58,35 @@ public final class ShopkeepersSupport implements Listener {
      * @param refusedStages the refused stage ids now in the config (read on every trade: reload changes them)
      * @param messages      the texts now in use
      */
-    public ShopkeepersSupport(Plugin plugin, StripService stripper, OutlandsFoodApi api,
+    public ShopkeepersSupport(Plugin plugin, StripService stripper, FoodStockPolicy stockPolicy,
                               Supplier<Set<String>> refusedStages, Supplier<Messages> messages) {
         this.plugin = plugin;
         this.stripper = stripper;
-        this.api = api;
+        this.stockPolicy = stockPolicy;
         this.refusedStages = refusedStages;
         this.messages = messages;
     }
 
-    /** Registers the listener and cleans the templates that exist now (next tick, when Shopkeepers has loaded them). */
+    /**
+     * Registers the listener and the stock policy, and cleans the templates that exist now (next tick, when
+     * Shopkeepers has loaded them).
+     */
     public void start() {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
+        ShopkeepersAPI.setStockItemPolicy(stockPolicy);
         plugin.getServer().getScheduler().runTask(plugin, () -> {
             int cleaned = ShopkeepersAPI.updateItems();
             if (cleaned > 0) {
                 plugin.getLogger().info("Shopkeepers: marks removed from " + cleaned + " stored item(s)");
             }
         });
+    }
+
+    /** Takes the stock policy back (plugin disable), unless another plugin has replaced it meanwhile. */
+    public void stop() {
+        if (ShopkeepersAPI.getStockItemPolicy() == stockPolicy) {
+            ShopkeepersAPI.setStockItemPolicy(null);
+        }
     }
 
     /** Called by Shopkeepers for every item it stores: give back the same item without our marks. */
@@ -107,7 +124,7 @@ public final class ShopkeepersSupport implements Listener {
         }
         Stream.of(event.getOfferedItem1(), event.getOfferedItem2())
                 .filter(item -> item != null)
-                .map(item -> refusal(item.copy(), refused))
+                .map(item -> stockPolicy.refusal(item.copy()))
                 .flatMap(Optional::stream)
                 .findFirst()
                 .ifPresent(stage -> {
@@ -117,11 +134,27 @@ public final class ShopkeepersSupport implements Listener {
                 });
     }
 
-    /** The reason to refuse an offered stack: its stage id (or {@code rot}), empty if the shop may take it. */
-    private Optional<String> refusal(ItemStack item, Set<String> refused) {
-        Optional<String> stage = api.getStage(item).map(StageInfo::id);
-        boolean rotten = stage.isEmpty() && api.getProgress(item).orElse(0) >= 1000;
-        return TradeStagePolicy.refuses(refused, stage, rotten) ? Optional.of(stage.orElse("rot")) : Optional.empty();
+    /**
+     * The buyer gets the real stack from the chest: the shop takes the goods from the oldest stack first, so the result
+     * carries the mark of the oldest stack there was before this trade. The amount and the form come from the recipe.
+     *
+     * <p>Runs after the other handlers ({@code HIGH}); the shop removes the stock by the recipe's own result item, so
+     * changing the result here does not change what is taken from the chest. Shops that give no stock (admin shops,
+     * buying shops, books) are left alone.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onTradeResult(ShopkeeperTradeEvent event) {
+        Shopkeeper shop = event.getShopkeeper();
+        if (event.isResultItemAltered() || !(shop instanceof SellingPlayerShopkeeper
+                || shop instanceof TradingPlayerShopkeeper)) {
+            return;
+        }
+        UnmodifiableItemStack recipeResult = event.getTradingRecipe().getResultItem();
+        if (recipeResult == null) {
+            return;
+        }
+        stockPolicy.resultFor(recipeResult.copy(), ((PlayerShopkeeper) shop).getStockContainerContents())
+                .ifPresent(result -> event.setResultItem(UnmodifiableItemStack.ofNonNull(result)));
     }
 
     private boolean carriesMark(Shopkeeper shop) {

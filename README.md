@@ -62,7 +62,7 @@ Food that **does not spoil** (it has no profile by default): golden and enchante
 
 ## 2. Installation
 
-1. Put `Outlands-Food-0.1.0.jar` into `plugins/`. Download the jar from the `plugin-jar` artifact of the latest GitHub Actions run, or [build it yourself](#build).
+1. Put `Outlands-Food-0.1.0.jar` into `plugins/`. [Building it](#build) requires our Shopkeepers fork, which is not published yet, so there is no downloadable jar for now.
 2. You need Paper (or Purpur) **1.21.11** and **Java 21**. Nexo and Shopkeepers are optional: the plugin loads without them.
 3. Start the server. **If `plugins/Outlands-Food/config.yml` does not exist**, the plugin copies all default files from the jar:
 
@@ -403,6 +403,8 @@ Outlands-Food is written so that more than one person can work on it: English co
 
 ## Build
 
+> **Note:** building requires our Shopkeepers fork, which will be published later. Until then `./gradlew build` fails on a clean checkout (the Shopkeepers API jar is missing), and so does CI. Prebuilt jars are not provided yet either.
+
 JDK 21 is required (the Gradle toolchain resolves it through the foojay plugin; the system `java` on some machines is older, so point `JAVA_HOME` at a JDK 21).
 
 ```bash
@@ -415,7 +417,7 @@ export JAVA_HOME="/path/to/jdk-21"   # needed only if the default java is not 21
 |---|---|
 | Paper API | `io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT` (`compileOnly`) |
 | Nexo API | `com.nexomc:nexo:1.28.0` from `https://repo.nexomc.com/releases/` (`compileOnly`, non-transitive) |
-| Shopkeepers API | a `ShopkeepersAPI-2.28.1.jar` with `StockItemPolicy`, taken from a local path in `build.gradle.kts` (`compileOnly`) |
+| Shopkeepers API | `ShopkeepersAPI-2.28.1.jar` of our Shopkeepers fork (adds `StockItemPolicy`), taken from a local path in `build.gradle.kts` (`compileOnly`). **The fork is not published yet, so the project cannot be built from a clean checkout until it is** |
 | Tests | JUnit `org.junit.jupiter:junit-jupiter:6.1.3` |
 | Gradle plugins | `xyz.jpenilla.run-paper` 3.1.0, foojay toolchain resolver 1.0.0 |
 
